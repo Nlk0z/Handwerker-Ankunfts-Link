@@ -37,7 +37,11 @@ Zwei iPhones nebeneinander: links die Handwerker-App, rechts das Handy des Kunde
 - **Losgefahren**: Fahrzeit wählen (10–60 Min), dann bekommt der Kunde eine SMS mit Link
 - **Verspätung melden**: Der Kunde bekommt eine SMS mit der neuen Uhrzeit
 - **In 15 Minuten da**: Diese SMS geht automatisch raus (bei Fahrten über 20 Min)
-- **Angekommen / Erledigt**: Danach läuft der Kundenlink ab
+- **Eigene Fahrzeit**: neben der Schnellauswahl jede Zeit von 1 bis 240 Minuten eintippen
+- **Angekommen / Erledigt**: Nach „Erledigt“ bleibt der Kundenlink noch höchstens 24 Stunden gültig (zum Bewerten)
+- **Route auf der Karte (nur Demo-Modus)**: Beispielroute mit simuliertem Transporter zwischen „Losgefahren“ und „Angekommen“. Im Echtbetrieb zeigt die Karte den echten Standort
+- **Bewertungen**: eine pro erledigtem Auftrag auf „Kommt gleich“, dazu ein Google-Knopf (Link in den Einstellungen), unabhängig von der Sternezahl
+- **Kundenbereich** (`/kunde`): Betriebe nach Ort und Gewerk suchen, Bewertungen lesen, Termin anfragen. Betriebe erscheinen nur, wenn sie es in den Einstellungen einschalten
 - **Kunde kann antworten**: „Passt, ich bin da“, „Bitte vorher kurz anrufen“ oder ein kurzer Hinweis (z. B. Klingel kaputt). Der Handwerker sieht das im Auftrag und in der Tagesliste, der Kunde sieht „gelesen“
 - **Website des Betriebs** (optional) als Link auf der Kundenseite. Ohne Website zeigt die App das Angebot „Website bauen lassen“ (nur wenn `KONTAKT_EMAIL` gesetzt ist)
 - Kundenseite aktualisiert sich selbst, mit Live-Karte (im Betrieb abschaltbar) und Anruf-Knopf

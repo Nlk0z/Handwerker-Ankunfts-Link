@@ -1,5 +1,8 @@
 import "server-only";
 import { auftragPerToken, baldDaPruefen, basisUrl } from "./auftraege";
+import { bewertungZumAuftrag } from "./bewertungen";
+import { istDemo } from "./db";
+import { demoRoute } from "./demo-route";
 import { antwortenZumAuftrag, type AntwortTyp } from "./antworten";
 
 /** Nur das, was der Kunde sehen darf (keine Telefonnummer, keine Notiz). */
@@ -15,6 +18,11 @@ export type KundenDaten = {
   fensterBis: string | null;
   eta: string | null;
   position: { lat: number; lng: number; zeit: string } | null;
+  /** Nur im Demo-Modus und nur zwischen Losgefahren und Angekommen: Beispielroute statt echtem GPS. */
+  route: { punkte: [number, number][]; start: string; ende: string } | null;
+  bewertung: { sterne: number; text: string | null } | null;
+  googleLink: string | null;
+  googleDemo: boolean;
   /** Nur solange der Termin noch bevorsteht oder läuft, kann der Kunde antworten. */
   kannAntworten: boolean;
   /** Eigene Rückmeldungen des Kunden, neueste zuerst. */
@@ -46,6 +54,12 @@ export async function kundenDaten(token: string): Promise<KundenDaten | { guelti
       ? { lat: a.pos_lat, lng: a.pos_lng, zeit: new Date(a.pos_zeit!).toISOString() }
       : null;
 
+  const route =
+    istDemo() && a.karte_aktiv && a.status === "unterwegs" && a.losgefahren_am && a.eta
+      ? { punkte: demoRoute(a.adresse), start: new Date(a.losgefahren_am).toISOString(), ende: new Date(a.eta).toISOString() }
+      : null;
+  const bewertung = a.status === "erledigt" ? await bewertungZumAuftrag(a.id) : null;
+
   return {
     gueltig: true,
     betrieb: a.betrieb_name,
@@ -58,6 +72,10 @@ export async function kundenDaten(token: string): Promise<KundenDaten | { guelti
     fensterBis: a.fenster_bis,
     eta: a.eta ? new Date(a.eta).toISOString() : null,
     position,
+    route,
+    bewertung: bewertung ? { sterne: bewertung.sterne, text: bewertung.text } : null,
+    googleLink: a.betrieb_google,
+    googleDemo: istDemo() && !a.betrieb_google,
     kannAntworten: a.status === "geplant" || a.status === "unterwegs",
     antworten: (await antwortenZumAuftrag(a.id)).map((x) => ({
       id: x.id,

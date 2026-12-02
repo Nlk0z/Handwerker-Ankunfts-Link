@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { abmelden, nutzerOderLogin, passwortHash } from "@/lib/auth";
 import { eins, query } from "@/lib/db";
+import { anfrageLaden } from "@/lib/anfragen";
+import { GEWERKE, ORTE } from "@/lib/orte";
 import { absenderAusName, normalisiereTelefon, normalisiereWebsite } from "@/lib/format";
 import {
   auftragLaden,
@@ -48,6 +50,50 @@ export async function auftragAnlegen(fd: FormData) {
     ],
   );
   redirect(`/app/auftrag/${a!.id}`);
+}
+
+/** Anfrage aus der Kundensuche annehmen: daraus wird ein normaler Auftrag. */
+export async function anfrageAnnehmen(id: string, fd: FormData) {
+  const n = await nutzerOderLogin();
+  const a = await anfrageLaden(n.betrieb_id, id);
+  const datum = text(fd, "datum");
+  if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(datum) || Number.isNaN(Date.parse(datum))) redirect("/app");
+  // Erst den Status setzen: so entsteht auch bei doppeltem Tippen nur ein Auftrag
+  const frei = await eins(`UPDATE anfrage SET status = 'angenommen' WHERE id = $1 AND status = 'neu' RETURNING id`, [a.id]);
+  if (!frei) redirect("/app");
+  const m = text(fd, "mitarbeiter");
+  const passt = await eins(`SELECT 1 FROM mitarbeiter WHERE id::text = $1 AND betrieb_id = $2`, [m, n.betrieb_id]);
+  const neu = await eins<{ id: string }>(
+    `INSERT INTO auftrag (betrieb_id, mitarbeiter_id, kunde_name, kunde_telefon, adresse, termin_datum,
+                          fenster_von, fenster_bis, notiz, link_token, link_gueltig_bis)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+    [n.betrieb_id, passt ? m : n.id, a.kunde_name, a.kunde_telefon, a.adresse, datum, text(fd, "von") || null, text(fd, "bis") || null, a.beschreibung, neuerToken(), gueltigBis(datum)],
+  );
+  await query(`UPDATE anfrage SET auftrag_id = $2 WHERE id = $1`, [a.id, neu!.id]);
+  redirect(`/app/auftrag/${neu!.id}`);
+}
+
+export async function anfrageAblehnen(id: string) {
+  const n = await nutzerOderLogin();
+  await query(`UPDATE anfrage SET status = 'abgelehnt' WHERE id::text = $1 AND betrieb_id = $2 AND status = 'neu'`, [id, n.betrieb_id]);
+  redirect("/app");
+}
+
+/** Auftritt in der Kundensuche und Google-Link. */
+export async function profilSpeichern(fd: FormData) {
+  const n = await nutzerOderLogin();
+  if (n.rolle !== "inhaber") redirect("/app/einstellungen");
+  const google = text(fd, "google_link") ? normalisiereWebsite(text(fd, "google_link")) : null;
+  if (text(fd, "google_link") && !google) redirect("/app/einstellungen?fehler=google");
+  const gewerk = GEWERKE.find((g) => g === text(fd, "gewerk")) ?? null;
+  const ort = Object.hasOwn(ORTE, text(fd, "ort")) ? text(fd, "ort") : null;
+  const oeffentlich = fd.get("oeffentlich") === "on";
+  if (oeffentlich && (!gewerk || !ort)) redirect("/app/einstellungen?fehler=profil");
+  await query(
+    `UPDATE betrieb SET oeffentlich = $2, gewerk = $3, ort = $4, beschreibung = $5, google_link = $6 WHERE id = $1`,
+    [n.betrieb_id, oeffentlich, gewerk, ort, text(fd, "beschreibung").slice(0, 300) || null, google],
+  );
+  redirect("/app/einstellungen?ok=1");
 }
 
 async function kundenLink(betriebId: string, id: string) {

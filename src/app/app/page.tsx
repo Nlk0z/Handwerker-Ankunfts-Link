@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { nutzerOderLogin } from "@/lib/auth";
 import { auftraegeAmTag } from "@/lib/auftraege";
+import { neueAnfragen, WUNSCHZEIT } from "@/lib/anfragen";
 import { datumKurz, heute, uhrzeit, zeitfenster } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
 import { AutoAktualisieren } from "@/components/AutoAktualisieren";
@@ -20,6 +21,7 @@ export default async function Tagesliste({ searchParams }: { searchParams: Promi
   const datum = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : heute();
   const auftraege = await auftraegeAmTag(n.betrieb_id, datum);
   const istHeute = datum === heute();
+  const anfragen = await neueAnfragen(n.betrieb_id);
 
   return (
     <div className="space-y-4">
@@ -35,6 +37,15 @@ export default async function Tagesliste({ searchParams }: { searchParams: Promi
         </div>
         <Link href={`/app?datum=${tagVerschieben(datum, 1)}`} className="flex rounded-full p-2 text-stone-500 active:bg-stone-200" aria-label="Nächster Tag"><Icon name="pfeil-rechts" className="h-6 w-6" /></Link>
       </div>
+
+      {anfragen.map((a) => (
+        <Link key={a.id} href={`/app/anfrage/${a.id}`} className="karte block ring-2 ring-marke active:bg-stone-50">
+          <span className="text-xs font-semibold uppercase tracking-wide text-marke">Neue Anfrage</span>
+          <span className="block truncate text-lg font-semibold">{a.kunde_name}</span>
+          <span className="block truncate text-sm text-stone-600">{a.beschreibung}</span>
+          <span className="block text-sm text-stone-500">Wunsch: {datumKurz(a.wunsch_datum)}, {WUNSCHZEIT[a.wunsch_zeit]}</span>
+        </Link>
+      ))}
 
       {auftraege.length === 0 && (
         <div className="karte py-10 text-center text-stone-500">Keine Aufträge an diesem Tag.</div>

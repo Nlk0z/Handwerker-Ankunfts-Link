@@ -13,6 +13,9 @@ export function Steuerung({ id, status, link }: { id: string; status: Status; li
   const [kopiert, setKopiert] = useState(false);
   const standort = useStandortTeilen(id, status === "unterwegs");
 
+  const [eigene, setEigene] = useState("");
+  const eigeneMinuten = Number(eigene) >= 1 && Number(eigene) <= 240 ? Number(eigene) : null;
+
   const zeitwahl = (aktion: (id: string, m: number) => Promise<void>) => (
     <div className="grid grid-cols-3 gap-2">
       {FAHRZEITEN.map((m) => (
@@ -21,6 +24,18 @@ export function Steuerung({ id, status, link }: { id: string; status: Status; li
         </button>
       ))}
       <button className="knopf-zweit text-stone-500" onClick={() => setAuswahl(null)}>Abbruch</button>
+      <form className="col-span-3 flex gap-2" onSubmit={(e) => {
+        e.preventDefault();
+        if (eigeneMinuten) starten(async () => { await aktion(id, eigeneMinuten); setAuswahl(null); setEigene(""); });
+      }}>
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Eigene Zeit in Minuten (1 bis 240)</span>
+          <input className="eingabe pr-12" inputMode="numeric" maxLength={3} placeholder="Eigene Zeit, z. B. 37" value={eigene} onChange={(e) => setEigene(e.target.value.replace(/[^0-9]/g, ""))} />
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-stone-500">Min</span>
+        </label>
+        <button className="knopf-haupt w-auto shrink-0" disabled={laeuft || !eigeneMinuten}>OK</button>
+      </form>
+      {eigene !== "" && !eigeneMinuten && <p className="col-span-3 text-xs text-red-600">Bitte 1 bis 240 Minuten eingeben.</p>}
     </div>
   );
 

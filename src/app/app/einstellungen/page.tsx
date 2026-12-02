@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { nutzerOderLogin } from "@/lib/auth";
 import { eins, query } from "@/lib/db";
+import { GEWERKE, ORTE } from "@/lib/orte";
 import { absenderAusName, telefonAnzeige } from "@/lib/format";
-import { abmeldenAktion, einstellungenSpeichern, meinHandySpeichern, mitarbeiterAnlegen } from "../actions";
+import { abmeldenAktion, einstellungenSpeichern, meinHandySpeichern, mitarbeiterAnlegen, profilSpeichern } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +17,16 @@ const FEHLER: Record<string, string> = {
   mitarbeiter: "Bitte Name, E-Mail und ein Passwort mit mind. 8 Zeichen angeben.",
   email: "Diese E-Mail ist schon vergeben.",
   handy: "Diese Handynummer sieht nicht richtig aus.",
+  google: "Der Google-Link sieht nicht richtig aus.",
+  profil: "Für die Kundensuche bitte Gewerk und Ort auswählen.",
   website: "Diese Website-Adresse sieht nicht richtig aus (z. B. www.elektro-maier.de).",
 };
 
 export default async function Einstellungen({ searchParams }: { searchParams: Promise<{ ok?: string; fehler?: string }> }) {
   const n = await nutzerOderLogin();
   const { ok, fehler } = await searchParams;
-  const b = await eins<{ name: string; telefon: string | null; sms_absender: string | null; karte_aktiv: boolean; website: string | null }>(
-    `SELECT name, telefon, sms_absender, karte_aktiv, website FROM betrieb WHERE id = $1`,
+  const b = await eins<{ name: string; telefon: string | null; sms_absender: string | null; karte_aktiv: boolean; website: string | null; oeffentlich: boolean; gewerk: string | null; ort: string | null; beschreibung: string | null; google_link: string | null }>(
+    `SELECT name, telefon, sms_absender, karte_aktiv, website, oeffentlich, gewerk, ort, beschreibung, google_link FROM betrieb WHERE id = $1`,
     [n.betrieb_id],
   );
   const team = await query<{ id: string; name: string; email: string; rolle: string; handy: string | null }>(
@@ -99,6 +102,45 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
         </fieldset>
         {!chef && <p className="text-sm text-stone-500">Nur der Inhaber kann diese Angaben ändern.</p>}
       </form>
+
+      {chef && (
+        <form action={profilSpeichern} className="karte space-y-4">
+          <h2 className="font-semibold">Kundensuche und Bewertungen</h2>
+          <label className="flex items-center justify-between gap-4 rounded-xl bg-stone-50 p-3">
+            <span>
+              <span className="block font-medium">In der Kundensuche zeigen</span>
+              <span className="block text-sm text-stone-500">Neue Kunden finden Sie und können Termine anfragen</span>
+            </span>
+            <input type="checkbox" name="oeffentlich" defaultChecked={b?.oeffentlich} className="h-6 w-6 accent-marke" />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="beschriftung" htmlFor="gewerk">Gewerk</label>
+              <select className="eingabe" id="gewerk" name="gewerk" defaultValue={b?.gewerk ?? ""}>
+                <option value="">Auswählen</option>
+                {GEWERKE.map((g) => <option key={g}>{g}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="beschriftung" htmlFor="ort">Ort</label>
+              <select className="eingabe" id="ort" name="ort" defaultValue={b?.ort ?? ""}>
+                <option value="">Auswählen</option>
+                {Object.keys(ORTE).map((o) => <option key={o}>{o}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="beschriftung" htmlFor="beschreibung">Kurz vorgestellt</label>
+            <textarea className="eingabe min-h-20 py-2" id="beschreibung" name="beschreibung" maxLength={300} defaultValue={b?.beschreibung ?? ""} />
+          </div>
+          <div>
+            <label className="beschriftung" htmlFor="google_link">Google-Bewertungslink (optional)</label>
+            <input className="eingabe" id="google_link" name="google_link" inputMode="url" autoCapitalize="none" placeholder="https://g.page/r/…/review" defaultValue={b?.google_link ?? ""} />
+            <p className="mt-1 text-xs text-stone-500">Steht in Ihrem Google-Unternehmensprofil unter „Rezensionen“. Kunden sehen den Knopf nach dem Auftrag.</p>
+          </div>
+          <button className="knopf-haupt" type="submit">Speichern</button>
+        </form>
+      )}
 
       {anfrage && (
         <section className="karte space-y-3 ring-2 ring-marke/30">

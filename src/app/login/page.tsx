@@ -56,6 +56,9 @@ export default async function LoginSeite({ searchParams }: { searchParams: Promi
       <p className="text-center text-sm text-stone-600">
         Neu hier? <Link className="font-semibold text-marke" href="/registrieren">Betrieb registrieren</Link>
       </p>
+      <p className="text-center text-sm text-stone-600">
+        Sie suchen einen Handwerker? <Link className="font-semibold text-marke" href="/kunde">Zur Kundensuche</Link>
+      </p>
     </main>
   );
 }

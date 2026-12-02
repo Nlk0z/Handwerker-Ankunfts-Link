@@ -83,3 +83,40 @@ ALTER TABLE benachrichtigung ADD CONSTRAINT benachrichtigung_typ_check
 
 -- Website des Betriebs (optional): wird dem Kunden auf der Kundenseite als Link gezeigt
 ALTER TABLE betrieb ADD COLUMN IF NOT EXISTS website text;
+
+-- Betrieb in der Kundensuche: nur wenn er es selbst einschaltet
+ALTER TABLE betrieb ADD COLUMN IF NOT EXISTS oeffentlich boolean NOT NULL DEFAULT false;
+ALTER TABLE betrieb ADD COLUMN IF NOT EXISTS gewerk text;
+ALTER TABLE betrieb ADD COLUMN IF NOT EXISTS ort text;
+ALTER TABLE betrieb ADD COLUMN IF NOT EXISTS beschreibung text;
+-- Link zum Bewerten bei Google (aus dem Google-Unternehmensprofil)
+ALTER TABLE betrieb ADD COLUMN IF NOT EXISTS google_link text;
+
+-- Bewertungen auf "Kommt gleich": eine pro erledigtem Auftrag (auftrag_id leer = Demo-Beispiel)
+CREATE TABLE IF NOT EXISTS bewertung (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  betrieb_id   uuid NOT NULL REFERENCES betrieb(id) ON DELETE CASCADE,
+  auftrag_id   uuid UNIQUE REFERENCES auftrag(id) ON DELETE SET NULL,
+  sterne       int NOT NULL CHECK (sterne BETWEEN 1 AND 5),
+  text         text,
+  name         text,
+  erstellt_am  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS bewertung_betrieb ON bewertung (betrieb_id);
+
+-- Terminanfragen von Kunden aus der Suche
+CREATE TABLE IF NOT EXISTS anfrage (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  betrieb_id     uuid NOT NULL REFERENCES betrieb(id) ON DELETE CASCADE,
+  token          text NOT NULL UNIQUE,
+  kunde_name     text NOT NULL,
+  kunde_telefon  text NOT NULL,
+  adresse        text NOT NULL,
+  wunsch_datum   date NOT NULL,
+  wunsch_zeit    text NOT NULL CHECK (wunsch_zeit IN ('egal', 'vormittag', 'nachmittag')),
+  beschreibung   text NOT NULL,
+  status         text NOT NULL DEFAULT 'neu' CHECK (status IN ('neu', 'angenommen', 'abgelehnt')),
+  auftrag_id     uuid REFERENCES auftrag(id) ON DELETE SET NULL,
+  erstellt_am    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS anfrage_betrieb ON anfrage (betrieb_id, status);

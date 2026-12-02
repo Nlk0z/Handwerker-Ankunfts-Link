@@ -7,9 +7,11 @@ import { datumKurz, heute, initialen, telefonAnzeige, uhrzeit, websiteAnzeige, z
 import { Logo } from "@/components/Logo";
 import { Icon, type IconName } from "@/components/Icon";
 
+import { Bewertung } from "./Bewertung";
+
 const Karte = dynamic(() => import("./Karte"), {
   ssr: false,
-  loading: () => <div className="h-56 animate-pulse rounded-2xl bg-stone-200" />,
+  loading: () => <div className="h-72 animate-pulse rounded-2xl bg-stone-200" />,
 });
 
 type Daten = KundenDaten | { gueltig: false };
@@ -101,10 +103,14 @@ export function KundenAnsicht({ token, start }: { token: string; start: Daten })
 
       <Fortschritt status={d.status} />
 
-      {d.position && (
+      {d.status === "erledigt" && <Bewertung token={token} daten={d} onNeu={setD} />}
+
+      {(d.route || d.position) && (
         <section className="space-y-1">
-          <Karte lat={d.position.lat} lng={d.position.lng} />
-          <p className="px-1 text-xs text-stone-500">Standort von {uhrzeit(d.position.zeit)} Uhr · aktualisiert sich automatisch</p>
+          <Karte position={d.position} route={d.route} />
+          <p className="px-1 text-xs text-stone-500">
+            {d.route ? "Demo: Beispielroute mit simulierter Position" : `Standort von ${uhrzeit(d.position!.zeit)} Uhr · aktualisiert sich automatisch`}
+          </p>
         </section>
       )}
 
