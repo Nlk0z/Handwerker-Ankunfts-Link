@@ -1,5 +1,6 @@
 import "server-only";
 import { eins, query } from "./db";
+import { sauber } from "./schutz";
 
 /** Was der Kunde auf seiner Seite zurückmelden kann. */
 export const ANTWORT_TYPEN = ["passt", "anrufen", "hinweis"] as const;
@@ -41,7 +42,7 @@ export type AntwortErgebnis = { ok: true; neu: boolean } | { ok: false; fehler: 
 export async function antwortSpeichern(auftragId: string, typ: unknown, roh: unknown): Promise<AntwortErgebnis> {
   if (!ANTWORT_TYPEN.includes(typ as AntwortTyp)) return { ok: false, fehler: "Unbekannte Antwort." };
   const t = typ as AntwortTyp;
-  const text = t === "hinweis" ? String(roh ?? "").trim().replace(/\s+/g, " ") : null;
+  const text = t === "hinweis" ? sauber(String(roh ?? "").slice(0, 2000), 2000).replace(/\s+/g, " ") : null;
   if (t === "hinweis" && !text) return { ok: false, fehler: "Bitte einen Hinweis eingeben." };
   if (text && text.length > HINWEIS_MAX) return { ok: false, fehler: `Höchstens ${HINWEIS_MAX} Zeichen.` };
 

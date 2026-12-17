@@ -70,12 +70,13 @@ export type KundenSicht = Auftrag & {
   betrieb_name: string;
   betrieb_telefon: string | null;
   betrieb_website: string | null;
+  betrieb_google: string | null;
   karte_aktiv: boolean;
 };
 
 export async function auftragPerToken(token: string) {
   return eins<KundenSicht>(
-    `SELECT ${SPALTEN}, b.name AS betrieb_name, b.telefon AS betrieb_telefon, b.website AS betrieb_website, b.karte_aktiv
+    `SELECT ${SPALTEN}, b.name AS betrieb_name, b.telefon AS betrieb_telefon, b.website AS betrieb_website, b.google_link AS betrieb_google, b.karte_aktiv
        ${VON} JOIN betrieb b ON b.id = a.betrieb_id
       WHERE a.link_token = $1`,
     [token],
@@ -141,8 +142,10 @@ export async function verspaetung(betriebId: string, id: string, minutenAbJetzt:
 
 export async function statusSetzen(betriebId: string, id: string, status: "angekommen" | "erledigt" | "storniert") {
   const extra = status === "angekommen" ? ", angekommen_am = now()" : "";
-  // Nach Abschluss läuft der Kundenlink noch 2 Stunden, danach ist er ungültig.
-  const ablauf = status !== "angekommen" ? ", link_gueltig_bis = LEAST(link_gueltig_bis, now() + interval '2 hours')" : "";
+  // Nach "erledigt" bleibt der Kundenlink 24 Stunden gültig (zum Bewerten), nach einer Absage 2 Stunden.
+  const ablauf = status !== "angekommen"
+    ? `, link_gueltig_bis = LEAST(link_gueltig_bis, now() + interval '${status === "erledigt" ? 24 : 2} hours')`
+    : "";
   await query(`UPDATE auftrag SET status = $3 ${extra} ${ablauf} WHERE betrieb_id = $1 AND id = $2`, [
     betriebId,
     id,

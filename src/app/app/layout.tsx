@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const nutzer = await nutzerOderLogin();
   return (
     <div className="mx-auto min-h-dvh max-w-lg">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white/90 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-rand bg-flaeche/90 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
         <Link href="/app" className="flex items-center gap-2">
           <Logo className="h-8 w-8" />
           <div className="leading-tight">

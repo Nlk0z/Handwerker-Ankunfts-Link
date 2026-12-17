@@ -11,8 +11,9 @@ const COOKIE = "sitzung";
 
 function geheimnis() {
   const s = process.env.AUTH_SECRET;
-  if (!s && process.env.DATABASE_URL) {
-    throw new Error("AUTH_SECRET muss gesetzt sein, sobald eine echte Datenbank benutzt wird.");
+  // Echtbetrieb (echte DB oder echte SMS): ohne eigenes, langes Geheimnis könnte jeder Login-Cookies fälschen
+  if ((!s || s.length < 32) && (process.env.DATABASE_URL || process.env.SEVEN_API_KEY)) {
+    throw new Error("AUTH_SECRET (mind. 32 Zeichen) muss gesetzt sein, sobald echte Daten oder SMS benutzt werden.");
   }
   return new TextEncoder().encode(s || "nur-fuer-die-demo-nicht-in-echt-benutzen");
 }
@@ -62,7 +63,7 @@ export async function aktuellerNutzer(): Promise<Nutzer | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, geheimnis());
+    const { payload } = await jwtVerify(token, geheimnis(), { algorithms: ["HS256"] });
     const nutzer = await eins<Nutzer>(
       `SELECT m.id, m.name, m.email, m.rolle, m.betrieb_id, b.name AS betrieb_name
          FROM mitarbeiter m JOIN betrieb b ON b.id = m.betrieb_id

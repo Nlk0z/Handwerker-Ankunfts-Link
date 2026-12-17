@@ -72,7 +72,7 @@ export default async function NeuerAuftrag({ searchParams }: { searchParams: Pro
           </div>
         </div>
 
-        {fehler && <p className="text-sm font-medium text-red-600">{FEHLER[fehler]}</p>}
+        {fehler && <p className="fehler-text">{FEHLER[fehler]}</p>}
         <button type="submit" className="knopf-haupt text-lg">Auftrag speichern</button>
       </form>
     </div>

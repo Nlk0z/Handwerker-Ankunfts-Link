@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { nutzerOderLogin } from "@/lib/auth";
 import { eins, query } from "@/lib/db";
+import { GEWERKE, ORTE } from "@/lib/orte";
 import { absenderAusName, telefonAnzeige } from "@/lib/format";
-import { abmeldenAktion, einstellungenSpeichern, meinHandySpeichern, mitarbeiterAnlegen } from "../actions";
+import { abmeldenAktion, einstellungenSpeichern, meinHandySpeichern, mitarbeiterAnlegen, profilSpeichern } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +17,16 @@ const FEHLER: Record<string, string> = {
   mitarbeiter: "Bitte Name, E-Mail und ein Passwort mit mind. 8 Zeichen angeben.",
   email: "Diese E-Mail ist schon vergeben.",
   handy: "Diese Handynummer sieht nicht richtig aus.",
+  google: "Der Google-Link sieht nicht richtig aus.",
+  profil: "Für die Kundensuche bitte Gewerk und Ort auswählen.",
   website: "Diese Website-Adresse sieht nicht richtig aus (z. B. www.elektro-maier.de).",
 };
 
 export default async function Einstellungen({ searchParams }: { searchParams: Promise<{ ok?: string; fehler?: string }> }) {
   const n = await nutzerOderLogin();
   const { ok, fehler } = await searchParams;
-  const b = await eins<{ name: string; telefon: string | null; sms_absender: string | null; karte_aktiv: boolean; website: string | null }>(
-    `SELECT name, telefon, sms_absender, karte_aktiv, website FROM betrieb WHERE id = $1`,
+  const b = await eins<{ name: string; telefon: string | null; sms_absender: string | null; karte_aktiv: boolean; website: string | null; oeffentlich: boolean; gewerk: string | null; ort: string | null; beschreibung: string | null; google_link: string | null }>(
+    `SELECT name, telefon, sms_absender, karte_aktiv, website, oeffentlich, gewerk, ort, beschreibung, google_link FROM betrieb WHERE id = $1`,
     [n.betrieb_id],
   );
   const team = await query<{ id: string; name: string; email: string; rolle: string; handy: string | null }>(
@@ -49,11 +52,11 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
         <h1 className="text-xl font-bold">Einstellungen</h1>
       </div>
       {ok && MELDUNG[ok] && (
-        <p className="flex items-center gap-2 rounded-xl bg-green-50 p-3 text-sm font-medium text-green-800 ring-1 ring-green-200">
+        <p className="rein flex items-center gap-2 rounded-xl bg-green-50 p-3 text-sm font-medium text-green-800 ring-1 ring-green-200">
           <Icon name="haken-kreis" />{MELDUNG[ok]}
         </p>
       )}
-      {fehler && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700 ring-1 ring-red-200">{FEHLER[fehler]}</p>}
+      {fehler && <p role="alert" className="schuetteln rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700 ring-1 ring-red-200">{FEHLER[fehler]}</p>}
 
       <form action={meinHandySpeichern} className="karte space-y-3">
         <h2 className="font-semibold">Mein Handy</h2>
@@ -88,21 +91,60 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
             <input className="eingabe" id="website" name="website" inputMode="url" autoCapitalize="none" placeholder="www.ihr-betrieb.de" defaultValue={b?.website?.replace(/^https:\/\//, "") ?? ""} />
             <p className="mt-1 text-xs text-stone-500">Der Kunde sieht sie als Link auf seiner Ankunftsseite.</p>
           </div>
-          <label className="flex items-center justify-between gap-4 rounded-xl bg-stone-50 p-3">
+          <label className="flex items-center justify-between gap-4 rund-innen bg-stone-50 p-3">
             <span>
               <span className="block font-medium">Live-Karte für Kunden</span>
               <span className="block text-sm text-stone-500">Kunde sieht den Standort, solange Sie unterwegs sind</span>
             </span>
-            <input type="checkbox" name="karte_aktiv" defaultChecked={b?.karte_aktiv} className="h-6 w-6 accent-marke" />
+            <input type="checkbox" name="karte_aktiv" defaultChecked={b?.karte_aktiv} className="h-6 w-6 accent-tinte" />
           </label>
           {chef && <button className="knopf-haupt" type="submit">Speichern</button>}
         </fieldset>
         {!chef && <p className="text-sm text-stone-500">Nur der Inhaber kann diese Angaben ändern.</p>}
       </form>
 
+      {chef && (
+        <form action={profilSpeichern} className="karte space-y-4">
+          <h2 className="font-semibold">Kundensuche und Bewertungen</h2>
+          <label className="flex items-center justify-between gap-4 rund-innen bg-stone-50 p-3">
+            <span>
+              <span className="block font-medium">In der Kundensuche zeigen</span>
+              <span className="block text-sm text-stone-500">Neue Kunden finden Sie und können Termine anfragen</span>
+            </span>
+            <input type="checkbox" name="oeffentlich" defaultChecked={b?.oeffentlich} className="h-6 w-6 accent-tinte" />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="beschriftung" htmlFor="gewerk">Gewerk</label>
+              <select className="eingabe" id="gewerk" name="gewerk" defaultValue={b?.gewerk ?? ""}>
+                <option value="">Auswählen</option>
+                {GEWERKE.map((g) => <option key={g}>{g}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="beschriftung" htmlFor="ort">Ort</label>
+              <select className="eingabe" id="ort" name="ort" defaultValue={b?.ort ?? ""}>
+                <option value="">Auswählen</option>
+                {Object.keys(ORTE).map((o) => <option key={o}>{o}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="beschriftung" htmlFor="beschreibung">Kurz vorgestellt</label>
+            <textarea className="eingabe min-h-20 py-2" id="beschreibung" name="beschreibung" maxLength={300} defaultValue={b?.beschreibung ?? ""} />
+          </div>
+          <div>
+            <label className="beschriftung" htmlFor="google_link">Google-Bewertungslink (optional)</label>
+            <input className="eingabe" id="google_link" name="google_link" inputMode="url" autoCapitalize="none" placeholder="https://g.page/r/…/review" defaultValue={b?.google_link ?? ""} />
+            <p className="mt-1 text-xs text-stone-500">Steht in Ihrem Google-Unternehmensprofil unter „Rezensionen“. Kunden sehen den Knopf nach dem Auftrag.</p>
+          </div>
+          <button className="knopf-haupt" type="submit">Speichern</button>
+        </form>
+      )}
+
       {anfrage && (
-        <section className="karte space-y-3 ring-2 ring-marke/30">
-          <h2 className="flex items-center gap-2 font-semibold"><Icon name="globus" className="h-5 w-5 text-marke" />Noch keine Website?</h2>
+        <section className="karte space-y-3 ring-rand-stark">
+          <h2 className="flex items-center gap-2 font-semibold"><Icon name="globus" className="h-5 w-5 text-stone-500" />Noch keine Website?</h2>
           <p className="text-sm text-stone-600">
             Wir bauen Ihrem Betrieb eine einfache, moderne Website – damit Kunden Sie finden und direkt anfragen können.
           </p>
@@ -112,7 +154,7 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
 
       <section className="karte space-y-3">
         <h2 className="font-semibold">Team</h2>
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-rand">
           {team.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
@@ -125,8 +167,8 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
           ))}
         </ul>
         {chef && (
-          <details className="rounded-xl bg-stone-50 p-3">
-            <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium text-marke [&::-webkit-details-marker]:hidden"><Icon name="plus" />Mitarbeiter hinzufügen</summary>
+          <details className="rund-innen bg-stone-50 p-3">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 link [&::-webkit-details-marker]:hidden"><Icon name="plus" />Mitarbeiter hinzufügen</summary>
             <form action={mitarbeiterAnlegen} className="mt-3 space-y-3">
               <input className="eingabe" name="name" placeholder="Name" required />
               <input className="eingabe" name="email" type="email" placeholder="E-Mail" required />

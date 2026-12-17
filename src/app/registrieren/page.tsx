@@ -3,20 +3,25 @@ import { redirect } from "next/navigation";
 import { anmelden, passwortHash } from "@/lib/auth";
 import { eins } from "@/lib/db";
 import { normalisiereTelefon } from "@/lib/format";
+import { aufruferIp, istEmail, sauber, zuOft } from "@/lib/schutz";
 import { Logo } from "@/components/Logo";
 
 export const dynamic = "force-dynamic";
 
 async function registrieren(formData: FormData) {
   "use server";
-  const f = (k: string) => String(formData.get(k) ?? "").trim();
-  const email = f("email").toLowerCase();
+  // Nur diese Felder werden gelesen. Die Rolle ist fest "inhaber" des NEUEN Betriebs –
+  // ein mitgeschicktes Feld "rolle" o. ä. wird ignoriert.
+  const f = (k: string, max = 100) => sauber(String(formData.get(k) ?? ""), max);
+  const email = f("email", 200).toLowerCase();
   const passwort = String(formData.get("passwort") ?? "");
   if (!f("betrieb") || !f("name") || !email) redirect("/registrieren?fehler=felder");
-  if (passwort.length < 8) redirect("/registrieren?fehler=passwort");
+  if (!istEmail(email)) redirect("/registrieren?fehler=emailformat");
+  if (passwort.length < 8 || passwort.length > 200) redirect("/registrieren?fehler=passwort");
+  if (await zuOft(`registrieren:ip:${await aufruferIp()}`, 5, 60)) redirect("/registrieren?fehler=viele");
   if (await eins(`SELECT 1 FROM mitarbeiter WHERE lower(email) = $1`, [email])) redirect("/registrieren?fehler=email");
 
-  const telefon = f("telefon") ? normalisiereTelefon(f("telefon")) : null;
+  const telefon = f("telefon", 30) ? normalisiereTelefon(f("telefon", 30)) : null;
   const b = await eins<{ id: string }>(
     // SMS-Absender bleibt leer = wird automatisch aus dem Betriebsnamen gebildet
     `INSERT INTO betrieb (name, telefon) VALUES ($1, $2) RETURNING id`,
@@ -35,6 +40,8 @@ const FEHLER: Record<string, string> = {
   felder: "Bitte alle Pflichtfelder ausfüllen.",
   passwort: "Das Passwort muss mindestens 8 Zeichen haben.",
   email: "Diese E-Mail ist schon registriert.",
+  emailformat: "Bitte eine gültige E-Mail-Adresse eingeben.",
+  viele: "Zu viele Registrierungen. Bitte später nochmal versuchen.",
 };
 
 export default async function Registrieren({ searchParams }: { searchParams: Promise<{ fehler?: string }> }) {
@@ -66,11 +73,11 @@ export default async function Registrieren({ searchParams }: { searchParams: Pro
           <label className="beschriftung" htmlFor="passwort">Passwort * (mind. 8 Zeichen)</label>
           <input className="eingabe" id="passwort" name="passwort" type="password" required minLength={8} autoComplete="new-password" />
         </div>
-        {fehler && <p className="text-sm font-medium text-red-600">{FEHLER[fehler] ?? "Etwas ist schiefgelaufen."}</p>}
+        {fehler && <p className="fehler-text" role="alert">{FEHLER[fehler] ?? "Etwas ist schiefgelaufen."}</p>}
         <button className="knopf-haupt" type="submit">Kostenlos starten</button>
       </form>
       <p className="text-center text-sm text-stone-600">
-        Schon registriert? <Link className="font-semibold text-marke" href="/login">Anmelden</Link>
+        Schon registriert? <Link className="link" href="/login">Anmelden</Link>
       </p>
     </main>
   );

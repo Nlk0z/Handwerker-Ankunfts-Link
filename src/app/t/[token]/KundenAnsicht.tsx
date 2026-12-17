@@ -5,11 +5,14 @@ import { useEffect, useState } from "react";
 import type { KundenDaten } from "@/lib/kundensicht";
 import { datumKurz, heute, initialen, telefonAnzeige, uhrzeit, websiteAnzeige, zeitfenster } from "@/lib/format";
 import { Logo } from "@/components/Logo";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon, IconWechsel, type IconName } from "@/components/Icon";
+
+import { Bewertung } from "./Bewertung";
+import { useToast } from "@/components/Toast";
 
 const Karte = dynamic(() => import("./Karte"), {
   ssr: false,
-  loading: () => <div className="h-56 animate-pulse rounded-2xl bg-stone-200" />,
+  loading: () => <div className="skelett h-72 [--r:var(--radius-karte)]" />,
 });
 
 type Daten = KundenDaten | { gueltig: false };
@@ -54,7 +57,7 @@ export function KundenAnsicht({ token, start }: { token: string; start: Daten })
   return (
     <main className="mx-auto min-h-dvh max-w-md space-y-4 px-4 pb-10 pt-[max(1.25rem,env(safe-area-inset-top))]">
       <header className="flex items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-marke text-lg font-bold text-white">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-tinte text-lg font-bold text-seite">
           {initialen(wer)}
         </div>
         <div className="min-w-0">
@@ -69,14 +72,14 @@ export function KundenAnsicht({ token, start }: { token: string; start: Daten })
             <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Ihr Termin</p>
             <p className="mt-1 text-3xl font-bold">{zeitfenster(d.fensterVon, d.fensterBis)}</p>
             <p className="mt-1 text-stone-600">{d.termin === heute() ? "Heute" : datumKurz(d.termin)}</p>
-            <p className="mt-4 rounded-xl bg-stone-100 p-3 text-sm text-stone-700">
+            <p className="mt-4 rund-innen bg-stone-100 p-3 text-sm text-stone-700">
               Sobald {wer} losfährt, bekommen Sie eine SMS – und sehen hier die genaue Ankunftszeit.
             </p>
           </>
         )}
         {d.status === "unterwegs" && (
           <>
-            <p className="text-sm font-semibold uppercase tracking-wide text-orange-700">Ist unterwegs zu Ihnen</p>
+            <p className="text-sm font-semibold uppercase tracking-wide text-sky-700">Ist unterwegs zu Ihnen</p>
             <p className="mt-1 text-5xl font-extrabold tabular-nums">ca. {uhrzeit(d.eta)}</p>
             <p className="mt-2 text-lg text-stone-700">
               {minuten === null ? "" : minuten <= 1 ? "Jeden Moment da" : `in etwa ${minuten} Minuten`}
@@ -85,13 +88,13 @@ export function KundenAnsicht({ token, start }: { token: string; start: Daten })
         )}
         {d.status === "angekommen" && (
           <>
-            <Icon name="standort" className="mx-auto h-14 w-14 text-marke" />
+            <IconWechsel name="standort" className="mx-auto h-14 w-14 text-tinte" />
             <p className="mt-2 text-2xl font-bold">{wer} ist da</p>
           </>
         )}
         {d.status === "erledigt" && (
           <>
-            <Icon name="haken-kreis" className="mx-auto h-14 w-14 text-green-600" />
+            <IconWechsel name="haken-kreis" className="mx-auto h-14 w-14 text-green-600" />
             <p className="mt-2 text-2xl font-bold">Auftrag erledigt</p>
             <p className="mt-1 text-stone-600">Vielen Dank für Ihr Vertrauen!</p>
           </>
@@ -101,10 +104,14 @@ export function KundenAnsicht({ token, start }: { token: string; start: Daten })
 
       <Fortschritt status={d.status} />
 
-      {d.position && (
+      {d.status === "erledigt" && <Bewertung token={token} daten={d} onNeu={setD} />}
+
+      {(d.route || d.position) && (
         <section className="space-y-1">
-          <Karte lat={d.position.lat} lng={d.position.lng} />
-          <p className="px-1 text-xs text-stone-500">Standort von {uhrzeit(d.position.zeit)} Uhr · aktualisiert sich automatisch</p>
+          <Karte position={d.position} route={d.route} />
+          <p className="px-1 text-xs text-stone-500">
+            {d.route ? "Demo: Beispielroute mit simulierter Position" : `Standort von ${uhrzeit(d.position!.zeit)} Uhr · aktualisiert sich automatisch`}
+          </p>
         </section>
       )}
 
@@ -117,7 +124,7 @@ export function KundenAnsicht({ token, start }: { token: string; start: Daten })
       )}
 
       {d.betriebWebsite && (
-        <a href={d.betriebWebsite} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 py-1 text-sm font-medium text-marke">
+        <a href={d.betriebWebsite} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 py-1 text-sm link">
           <Icon name="globus" className="h-4 w-4" />{websiteAnzeige(d.betriebWebsite)}
         </a>
       )}
@@ -140,6 +147,7 @@ function Rueckmeldung({ token, daten, wer, onNeu }: { token: string; daten: Kund
   const [hinweis, setHinweis] = useState("");
   const [sendet, setSendet] = useState(false);
   const [fehler, setFehler] = useState("");
+  const [toast, zeigen] = useToast();
 
   async function senden(typ: "passt" | "anrufen" | "hinweis", text?: string) {
     setSendet(true);
@@ -155,6 +163,7 @@ function Rueckmeldung({ token, daten, wer, onNeu }: { token: string; daten: Kund
       onNeu(j);
       setHinweis("");
       setHinweisOffen(false);
+      zeigen(`An ${wer} übermittelt`);
     } catch {
       setFehler("Keine Verbindung. Bitte nochmal versuchen.");
     } finally {
@@ -164,6 +173,7 @@ function Rueckmeldung({ token, daten, wer, onNeu }: { token: string; daten: Kund
 
   return (
     <section className="karte space-y-3">
+      {toast}
       <p className="font-semibold">{daten.kannAntworten ? `Kurze Rückmeldung an ${wer}` : "Ihre Nachrichten"}</p>
 
       {daten.kannAntworten && (
@@ -191,19 +201,19 @@ function Rueckmeldung({ token, daten, wer, onNeu }: { token: string; daten: Kund
         )
       )}
 
-      {fehler && <p className="text-sm font-medium text-red-600">{fehler}</p>}
+      {fehler && <p className="fehler-text">{fehler}</p>}
 
       {daten.antworten.length > 0 && (
-        <ul className="space-y-2 border-t border-stone-100 pt-3">
+        <ul className="space-y-2 border-t border-rand pt-3">
           {daten.antworten.map((a) => (
-            <li key={a.id} className="rounded-xl bg-orange-50 px-3 py-2 text-sm">
+            <li key={a.id} className="rein rund-innen bg-stone-100 px-3 py-2 text-sm">
               <div className="flex items-start gap-2 font-medium">
                 <Icon name={ANTWORT[a.typ].icon} className="mt-0.5 h-4 w-4 text-stone-500" />
                 <span className="min-w-0 break-words">{a.typ === "hinweis" ? a.text : ANTWORT[a.typ].text}</span>
               </div>
               <div className="mt-0.5 flex items-center gap-1 text-xs text-stone-500">
                 {uhrzeit(a.zeit)} Uhr ·
-                <Icon name={a.gelesen ? "haken-doppelt" : "haken"} className={`h-3.5 w-3.5 ${a.gelesen ? "text-marke" : ""}`} />
+                <IconWechsel name={a.gelesen ? "haken-doppelt" : "haken"} className={`h-3.5 w-3.5 ${a.gelesen ? "text-sky-600" : ""}`} />
                 {a.gelesen ? "gelesen" : "übermittelt"}
               </div>
             </li>
@@ -222,7 +232,7 @@ function Fortschritt({ status }: { status: KundenDaten["status"] }) {
     <ol className="flex items-center gap-2 px-1">
       {schritte.map((s, i) => (
         <li key={s} className="flex flex-1 flex-col items-center gap-1">
-          <div className={`h-1.5 w-full rounded-full ${i <= index ? "bg-marke" : "bg-stone-200"}`} />
+          <div className={`h-1.5 w-full rounded-full transition-colors duration-500 ${i <= index ? "bg-tinte" : "bg-stone-200"}`} />
           <span className={`text-xs ${i === index ? "font-bold text-tinte" : "text-stone-500"}`}>{s}</span>
         </li>
       ))}

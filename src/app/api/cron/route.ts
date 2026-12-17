@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { baldDaPruefen, basisUrl } from "@/lib/auftraege";
 
@@ -5,7 +6,9 @@ import { baldDaPruefen, basisUrl } from "@/lib/auftraege";
 // damit die "In 15 Minuten da"-SMS auch kommt, wenn keine Seite offen ist.
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  const erwartet = Buffer.from(`Bearer ${secret ?? ""}`);
+  const gesendet = Buffer.from(req.headers.get("authorization") ?? "");
+  if (!secret || gesendet.length !== erwartet.length || !timingSafeEqual(gesendet, erwartet)) {
     return NextResponse.json({ fehler: "nicht erlaubt" }, { status: 401 });
   }
   const basis = await basisUrl();

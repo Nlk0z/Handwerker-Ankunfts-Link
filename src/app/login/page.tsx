@@ -3,19 +3,34 @@ import { redirect } from "next/navigation";
 import { aktuellerNutzer, anmelden, passwortPruefen } from "@/lib/auth";
 import { eins, istDemo } from "@/lib/db";
 import { DEMO_LOGIN } from "@/lib/seed";
+import { aufruferIp, limitErreicht, versuchMerken } from "@/lib/schutz";
 import { Logo } from "@/components/Logo";
 
 export const dynamic = "force-dynamic";
 
+/** Gültiges Format, passt zu keinem Passwort (nur für gleiche Rechenzeit bei unbekannter E-Mail) */
+const PRUEF_HASH = `${"0".repeat(32)}:${"0".repeat(128)}`;
+
 async function login(formData: FormData) {
   "use server";
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const passwort = String(formData.get("passwort") ?? "");
+  const passwort = String(formData.get("passwort") ?? "").slice(0, 200);
+  // Durchprobieren bremsen: 10 Fehlversuche pro E-Mail bzw. 30 pro IP in 15 Minuten
+  const ip = await aufruferIp();
+  const schluessel = [`login:mail:${email.slice(0, 200)}`, `login:ip:${ip}`];
+  if ((await limitErreicht(schluessel[0], 10, 15)) || (await limitErreicht(schluessel[1], 30, 15))) {
+    redirect("/login?fehler=gesperrt");
+  }
   const m = await eins<{ id: string; passwort_hash: string }>(
     `SELECT id, passwort_hash FROM mitarbeiter WHERE lower(email) = $1`,
     [email],
   );
-  if (!m || !(await passwortPruefen(passwort, m.passwort_hash))) redirect("/login?fehler=1");
+  // Auch bei unbekannter E-Mail rechnen, damit man an der Antwortzeit nicht sieht, ob es sie gibt
+  const richtig = await passwortPruefen(passwort, m?.passwort_hash ?? PRUEF_HASH);
+  if (!m || !richtig) {
+    for (const k of schluessel) await versuchMerken(k);
+    redirect("/login?fehler=1");
+  }
   await anmelden(m.id);
   redirect("/app");
 }
@@ -44,7 +59,11 @@ export default async function LoginSeite({ searchParams }: { searchParams: Promi
           <input className="eingabe" id="passwort" name="passwort" type="password" autoComplete="current-password" required
             defaultValue={demo ? DEMO_LOGIN.passwort : undefined} />
         </div>
-        {fehler && <p className="text-sm font-medium text-red-600">E-Mail oder Passwort stimmt nicht.</p>}
+        {fehler && (
+          <p className="fehler-text" role="alert">
+            {fehler === "gesperrt" ? "Zu viele Versuche. Bitte in 15 Minuten nochmal probieren." : "E-Mail oder Passwort stimmt nicht."}
+          </p>
+        )}
         <button className="knopf-haupt" type="submit">Anmelden</button>
       </form>
 
@@ -54,7 +73,10 @@ export default async function LoginSeite({ searchParams }: { searchParams: Promi
         </p>
       )}
       <p className="text-center text-sm text-stone-600">
-        Neu hier? <Link className="font-semibold text-marke" href="/registrieren">Betrieb registrieren</Link>
+        Neu hier? <Link className="link" href="/registrieren">Betrieb registrieren</Link>
+      </p>
+      <p className="text-center text-sm text-stone-600">
+        Sie suchen einen Handwerker? <Link className="link" href="/kunde">Zur Kundensuche</Link>
       </p>
     </main>
   );

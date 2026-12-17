@@ -1,0 +1,339 @@
+<title>Kommt gleich Klick-Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Aufbau: eine Handy-Spalte, oben Umschalter Kunde/Betrieb, unten eine Leiste mit dem nächsten Schritt.
+   Farben und Bausteine wie in der echten App (globals.css), bewusst nur hell. */
+:root {
+  --marke: #e8590c; --marke-dunkel: #c2410c; --tinte: #1c1917; --grund: #f5f5f4; --flaeche: #ffffff;
+  --leise: #6b6560; --linie: #d6d3d1; --gruen: #15803d; --blau: #2563eb; --hell: #ffedd5;
+  --schrift: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--grund); color: var(--tinte); font: 16px/1.45 var(--schrift); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--flaeche); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
+h1, h2, p { margin: 0; text-wrap: pretty; }
+h1 { font-size: 1.3rem; line-height: 1.25; } h2 { font-size: 1rem; }
+svg.i { width: 1.35em; height: 1.35em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.kopf { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--flaeche); border-bottom: 1px solid #e7e5e4; padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.kopf > div { max-width: 480px; margin: auto; display: flex; gap: 8px; align-items: center; }
+.wahl { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #eeecea; border-radius: 12px; padding: 4px; }
+.wahl button { position: relative; min-height: 40px; min-width: 0; padding: 0 4px; border: 0; border-radius: 9px; background: none; font-weight: 600; display: flex; gap: 6px; align-items: center; justify-content: center; }
+.wahl button[aria-pressed="true"] { background: var(--flaeche); color: var(--marke-dunkel); box-shadow: 0 1px 3px #0002; }
+.neu-punkt { width: 10px; height: 10px; border-radius: 9px; background: #dc2626; }
+.vorne { border: 1px solid var(--linie); background: none; min-height: 44px; border-radius: 12px; padding: 0 10px; font-size: .82rem; font-weight: 650; display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+.handys { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.handy { border: 7px solid #292524; border-radius: 34px; background: var(--flaeche); min-height: 270px; padding: 12px 10px 16px; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; justify-items: center; text-align: center; min-width: 0; }
+.handy::before { content: ""; width: 44%; height: 14px; border-radius: 99px; background: #292524; }
+.handy .bild { width: 68px; height: 68px; border-radius: 20px; background: var(--hell); color: var(--marke-dunkel); display: grid; place-items: center; font-size: 1.7rem; margin: auto auto 10px; }
+.handy .wahlknopf { background: var(--marke-dunkel); color: #fff; border-radius: 99px; padding: 8px 18px; font-weight: 650; }
+.rund { border: 0; background: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--leise); border-radius: 12px; }
+
+main { max-width: 480px; margin: auto; display: grid; gap: 14px; padding-block: 16px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main > * { min-width: 0; }
+.karte { background: var(--flaeche); border: 1px solid #e7e5e4; border-radius: 16px; padding: 16px; display: grid; gap: 10px; width: 100%; text-align: left; min-width: 0; }
+.karte > * { min-width: 0; }
+button.karte { gap: 3px; }
+.ring { border: 2px solid var(--marke); }
+.mitte { text-align: center; justify-items: center; }
+.leise { color: var(--leise); } .klein { font-size: .875rem; } .fett { font-weight: 650; } .gross { font-size: 1.1rem; font-weight: 650; }
+.kl { font-size: .78rem; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--leise); }
+.orange { color: var(--marke-dunkel); }
+.zeile { display: flex; gap: 10px; align-items: center; justify-content: space-between; } .zeile > * { min-width: 0; }
+.links { justify-content: flex-start; }
+.marke { border-radius: 99px; padding: 2px 10px; font-size: .78rem; font-weight: 650; background: #eeecea; white-space: nowrap; }
+.marke.u { background: var(--hell); color: #9a3412; } .marke.g { background: #dcfce7; color: #166534; }
+.k { min-height: 50px; width: 100%; border-radius: 12px; border: 1px solid var(--linie); background: var(--flaeche); font-weight: 650; display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px 12px; }
+.k:active { transform: scale(.98); } .k:disabled { opacity: .5; }
+.k.h { background: var(--marke); border-color: var(--marke); color: #fff; } .k.gr { background: var(--gruen); border-color: var(--gruen); color: #fff; } .k.d { background: #292524; border-color: #292524; color: #fff; }
+.k.riese { min-height: 64px; font-size: 1.2rem; }
+.drei { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.feld { min-height: 48px; width: 100%; min-width: 0; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche); padding: 10px 12px; }
+label { display: grid; gap: 4px; font-size: .875rem; color: var(--leise); } label .feld { font-size: 1rem; color: var(--tinte); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { border: 1px solid var(--linie); background: var(--flaeche); border-radius: 99px; min-height: 40px; padding: 0 14px; font-size: .9rem; font-weight: 600; } .chips button[aria-pressed="true"] { background: var(--marke); border-color: var(--marke); color: #fff; }
+.sterne { display: inline-flex; gap: 2px; vertical-align: middle; } .sterne svg { width: 17px; height: 17px; } .stern { fill: #d6d3d1; } .stern.an { fill: #f59e0b; }
+.sternwahl { display: flex; justify-content: center; } .sternwahl button { border: 0; background: none; padding: 6px; } .sternwahl svg { width: 38px; height: 38px; display: block; }
+.avatar { width: 48px; height: 48px; border-radius: 99px; background: var(--marke); color: #fff; font-weight: 700; display: grid; place-items: center; flex: none; }
+.uhr { font-size: 3rem; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.schritte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: .78rem; text-align: center; color: var(--leise); } .schritte span::before { content: ""; display: block; height: 6px; border-radius: 9px; background: #dedbd8; margin-bottom: 4px; } .schritte .an::before { background: var(--marke); }
+.landkarte { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid #e7e5e4; background: #e5e7e0; }
+.landkarte svg { display: block; width: 100%; height: auto; }
+.quelle { position: absolute; right: 0; bottom: 0; background: #fffd; font-size: .68rem; padding: 2px 6px; }
+.sms { background: linear-gradient(170deg, #1e3a8a, #4338ca 55%, #9a3412); color: #fff; border-radius: 24px; min-height: 420px; padding: 36px 14px; display: grid; gap: 22px; align-content: start; }
+.sms .zeit { text-align: center; font-size: 4rem; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mitteilung { border: 0; text-align: left; border-radius: 18px; background: #fffffff0; color: var(--tinte); padding: 12px 14px; display: grid; gap: 2px; font-size: .95rem; overflow-wrap: anywhere; } .mitteilung u { color: var(--blau); }
+.puls { animation: puls 1.5s infinite; }
+@keyframes puls { 0% { box-shadow: 0 0 0 0 #e8590c88; } 70%, 100% { box-shadow: 0 0 0 12px #e8590c00; } }
+@media (prefers-reduced-motion: reduce) { .puls { animation: none; outline: 3px solid #fdba74; } }
+
+.leiste { position: fixed; inset: auto 0 0; z-index: 9; background: #292524; color: #fff; padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.leiste > div { max-width: 480px; margin: auto; display: flex; gap: 12px; align-items: center; min-height: 46px; } .leiste p { flex: 1; min-width: 0; font-size: .92rem; line-height: 1.35; }
+.leiste button { border: 0; border-radius: 10px; min-height: 44px; padding: 0 14px; background: var(--marke); color: #fff; font-weight: 650; white-space: nowrap; }
+</style>
+
+<header class="kopf" id="kopf" hidden></header>
+<main id="inhalt"></main>
+<footer class="leiste" id="leiste" hidden></footer>
+<img src="karte.jpg" alt="" hidden>
+
+<script>
+const IC = {
+  haus: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  werkzeug: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>',
+  wagen: '<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+  haken: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14l-3-3"/>',
+  uhr: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  daumen: '<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.3a2 2 0 0 0 2-1.7l1.4-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>',
+  telefon: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  globus: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20z"/>',
+  zurueck: '<path d="M15 18l-6-6 6-6"/>',
+  neu: '<path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/>'
+};
+const i = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const STERN = "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26";
+const stern = (an) => `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon class="stern ${an ? "an" : ""}" points="${STERN}"/></svg>`;
+const sterne = (n) => `<span class="sterne" role="img" aria-label="${String(n).replace(".", ",")} von 5 Sternen">${[1, 2, 3, 4, 5].map((x) => stern(x <= Math.round(n))).join("")}</span>`;
+const LOGO = '<svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#e8590c"/><path d="M32 12c-8.3 0-15 6.5-15 14.6C17 37.5 32 52 32 52s15-14.5 15-25.4C47 18.5 40.3 12 32 12z" fill="#fff"/><path d="M32 19v8.5l5.5 3.3" stroke="#e8590c" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const hhmm = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+
+const BETRIEBE = [
+  { n: "Elektro Maier", g: "Elektro", o: "Roth", km: "ca. 3 km", s: 4.7, z: 3 },
+  { n: "Musterbad Heizung & Sanitär", g: "Heizung", o: "Büchenbach", km: "im Ort", s: 4.5, z: 2 },
+  { n: "Farbwerk Muster", g: "Maler", o: "Schwabach", km: "ca. 7 km", s: 4, z: 2 }
+];
+const ROUTE = [[502,407],[516,402],[513,414],[529,420],[512,431],[497,432],[484,429],[482,420],[487,401],[486,380],[470,384],[462,393],[452,397],[436,394],[416,395],[394,384],[370,341],[359,345],[349,341],[319,302],[258,271],[244,261],[213,228],[167,200],[121,159],[82,108],[59,70],[55,61],[64,58]];
+const TERMINE = [
+  { n: "Familie Schneider", a: "Hauptstraße 12, 91186 Büchenbach", z: "16–18 Uhr", w: "Steckdose in der Küche ohne Strom" },
+  { n: "Petra Hofmann", a: "Beispielweg 3, 91186 Büchenbach", z: "17–19 Uhr", w: "Lampe im Flur anschließen" },
+  { n: "Bäckerei Krug", a: "Musterplatz 8, 91186 Büchenbach", z: "18–20 Uhr", w: "Sicherung fliegt raus" }
+];
+const FAHRT_MS = 30000; // Zeitraffer: jede Fahrt dauert in der Demo 30 Sekunden
+
+const fahrtLeer = () => ({ zeitwahl: null, p: 0, gesamt: 0, eta: 0, letzte: 0, sms: null, antwort: null, sterne: 0, text: "", bewertet: false, google: false, neuK: false, neuB: false });
+// da = Termin von Familie Schneider gibt es schon (im Ablauf ab der Suche erst nach der Anfrage)
+const leer = () => ({ rolle: null, nr: 0, da: false, fertig: [], info: "", st: "keine", seite: "liste", gewerk: "Alle", wunsch: TERMINE[0].w, ...fahrtLeer() });
+let S = leer();
+const T = () => TERMINE[S.nr];
+const arbeit = (x) => (x === 0 ? S.wunsch : TERMINE[x].w);
+
+const zurueck = '<button class="rund" data-a="zurueck" aria-label="Zurück">' + i("zurueck") + "</button>";
+const rest = () => Math.max(0, Math.round(S.gesamt * (1 - S.p)));
+const restText = () => (S.p >= 1 ? "Jeden Moment da" : rest() <= 1 ? "in etwa 1 Minute" : `in etwa ${rest()} Minuten`);
+
+function start() {
+  return `<div class="mitte" style="display:grid;gap:8px;padding-block:32px 12px">${LOGO}<h1 style="font-size:1.7rem">Kommt gleich</h1>
+    <p class="leise">Kunden wissen, wann der Handwerker da ist.</p></div>
+    <h2 style="text-align:center">Welches Handy möchten Sie sehen?</h2>
+    <div class="handys">
+      <button class="handy" data-a="los:k"><span><span class="bild">${i("haus")}</span><b class="gross">Kunde</b><br><span class="klein leise">Betrieb suchen und Termin anfragen</span></span><span class="wahlknopf">Öffnen</span></button>
+      <button class="handy" data-a="los:b"><span><span class="bild">${i("werkzeug")}</span><b class="gross">Betrieb</b><br><span class="klein leise">Losfahren und Kunden Bescheid geben</span></span><span class="wahlknopf">Öffnen</span></button>
+    </div>
+    <p class="klein leise" style="text-align:center">Sie können oben jederzeit das Handy wechseln.</p>
+    <p class="klein leise" style="text-align:center">Klick-Demo mit erfundenen Betrieben, Kunden und Bewertungen. Es werden keine SMS verschickt.</p>
+    ${location.hostname.endsWith("lukas-technology.com") ? '<p class="klein leise" style="text-align:center"><a href="/" style="color:inherit">Lukas Technology</a> · <a href="/impressum" style="color:inherit">Impressum</a> · <a href="/datenschutz" style="color:inherit">Datenschutz</a></p>' : ""}`;
+}
+
+function kunde() {
+  if (S.st === "keine" && S.seite === "betrieb") return `
+    <div class="zeile links">${zurueck}<h1>Elektro Maier</h1></div>
+    <section class="karte"><p class="leise klein">Elektro · Roth</p><p class="zeile links">${sterne(4.7)}<b>4,7</b><span class="leise klein">3 Bewertungen</span></p><p>Steckdosen, Licht, Sicherungskasten und Wallbox.</p></section>
+    <section class="karte"><h2>Termin anfragen</h2>
+      <label>Was ist zu tun?<textarea class="feld" id="wunsch" rows="2" maxlength="200">${esc(S.wunsch)}</textarea></label>
+      <p class="klein leise">${TERMINE[0].n} · Hauptstraße 12, Büchenbach · heute</p>
+      <button class="k h puls" data-a="anfragen">Unverbindlich anfragen</button></section>
+    <section class="karte"><p class="zeile"><b>Sandra K.</b>${sterne(5)}</p><p class="klein">Kam genau zur angezeigten Zeit. Sehr praktisch!</p></section>
+    <section class="karte"><p class="zeile"><b>Familie B.</b>${sterne(4)}</p><p class="klein">Saubere Arbeit, kleine Verspätung wurde gemeldet.</p></section>`;
+  if (S.st === "keine") return `
+    <h1>Handwerker in der Nähe von Büchenbach</h1>
+    <div class="chips">${["Alle", "Elektro", "Heizung", "Maler"].map((g) => `<button data-a="gewerk:${g}" aria-pressed="${g === S.gewerk}">${g}</button>`).join("")}</div>
+    ${BETRIEBE.filter((b) => S.gewerk === "Alle" || b.g === S.gewerk).map((b, x) => `<button class="karte ${b === BETRIEBE[0] ? "puls" : ""}" data-a="betrieb:${BETRIEBE.indexOf(b)}"><span class="zeile"><span class="gross">${esc(b.n)}</span><span class="klein leise" style="white-space:nowrap">${b.km}</span></span><span class="klein leise">${b.g} · ${b.o}</span><span class="zeile links">${sterne(b.s)}<b>${b.s.toFixed(1).replace(".", ",")}</b><span class="klein leise">(${b.z})</span></span></button>`).join("")}
+    ${S.info ? `<p class="klein leise" role="status">${S.info}</p>` : ""}`;
+  if (S.st === "neu") return `<section class="karte mitte"><span class="orange" style="font-size:2rem">${i("uhr")}</span><h1>Anfrage gesendet</h1><p class="leise">Elektro Maier muss noch bestätigen.</p></section><section class="karte"><p>${esc(S.wunsch)}</p></section>`;
+  if (S.sms) return `<section class="sms"><p class="zeit">${hhmm(Date.now())}</p>
+    <button class="mitteilung puls" data-a="sms"><span class="zeile klein leise"><b>SMS · ElektroMaie</b><span>jetzt</span></span><span>${esc(S.sms)} <u>Live verfolgen</u></span></button></section>`;
+
+  const nr = { geplant: 0, unterwegs: 1, angekommen: 2, erledigt: 3 }[S.st];
+  const kopf = {
+    geplant: `<p class="kl">Ihr Termin</p><p class="uhr" style="font-size:2rem">Heute, ${T().z}</p><p class="leise">Sobald Thomas Maier losfährt, bekommen Sie eine SMS.</p>`,
+    unterwegs: `<p class="kl orange">Ist unterwegs zu Ihnen</p><p class="uhr">ca. ${hhmm(S.eta)}</p><p id="rest" class="gross">${restText()}</p>`,
+    angekommen: `<span class="orange" style="font-size:2.2rem">${i("haus")}</span><h1>Thomas Maier ist da</h1>`,
+    erledigt: `<span style="font-size:2.2rem;color:var(--gruen)">${i("haken")}</span><h1>Auftrag erledigt</h1><p class="leise">Vielen Dank für Ihr Vertrauen!</p>`
+  }[S.st];
+  return `<div class="zeile links"><span class="avatar">TM</span><span><b class="gross">Thomas Maier</b><br><span class="klein leise">Elektro Maier</span></span></div>
+    <section class="karte mitte">${kopf}</section>
+    <div class="schritte">${["Geplant", "Unterwegs", "Vor Ort"].map((t, x) => `<span class="${x <= nr ? "an" : ""}">${t}</span>`).join("")}</div>
+    ${S.st === "unterwegs" ? landkarte() + rueckmeldung() : ""}${S.st === "erledigt" ? bewertung() : ""}`;
+}
+
+function landkarte() {
+  const linie = ROUTE.map((p) => p.join()).join(" ");
+  return `<div><div class="landkarte"><svg viewBox="0 0 583 491" role="img" aria-label="Karte mit der Route von Roth nach Büchenbach">
+      <image href="karte.jpg" width="583" height="491"/>
+      <polyline points="${linie}" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+      <polyline id="strecke" points="${linie}" fill="none" stroke="#2563eb" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+      <polyline id="gefahren" points="" fill="none" stroke="#a8a29e" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="64" cy="58" r="13" fill="#1c1917" stroke="#fff" stroke-width="7"/>
+      <g id="wagen"><circle r="29" fill="#e8590c" stroke="#fff" stroke-width="5"/><g transform="translate(-17 -17) scale(1.42)" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round">${IC.wagen}</g></g>
+    </svg><span class="quelle">© OpenStreetMap-Mitwirkende</span></div><p class="klein leise" style="padding:4px 4px 0">Beispielroute im Zeitraffer</p></div>`;
+}
+
+function rueckmeldung() {
+  if (S.antwort) return `<section class="karte"><p class="fett">Ihre Nachricht</p><p>${S.antwort}</p><p class="klein leise">An Thomas Maier übermittelt</p></section>`;
+  return `<section class="karte"><p class="fett">Kurze Rückmeldung an Thomas Maier</p><button class="k" data-a="antwort:Passt, ich bin da">${i("daumen")}Passt, ich bin da</button><button class="k" data-a="antwort:Bitte vorher kurz anrufen">${i("telefon")}Bitte vorher kurz anrufen</button></section>`;
+}
+
+function bewertung() {
+  const google = `<button class="k" data-a="google">${i("globus")}Bei Google bewerten</button>${S.google ? '<p class="klein leise" role="status">In der echten App öffnet sich hier das Google-Profil des Betriebs.</p>' : ""}`;
+  if (S.bewertet) return `<section class="karte mitte"><p class="fett">Danke für Ihre Bewertung!</p>${sterne(S.sterne)}${S.text ? `<p class="klein">${esc(S.text)}</p>` : ""}${google}</section>`;
+  return `<section class="karte"><p class="fett" style="text-align:center">Wie zufrieden waren Sie mit Elektro Maier?</p>
+    <div class="sternwahl ${S.sterne ? "" : "puls"}" style="border-radius:12px">${[1, 2, 3, 4, 5].map((x) => `<button data-a="stern:${x}" aria-label="${x} ${x === 1 ? "Stern" : "Sterne"}" aria-pressed="${x === S.sterne}">${stern(x <= S.sterne)}</button>`).join("")}</div>
+    ${S.sterne ? `<label>Was war gut, was nicht? (optional)<textarea class="feld" id="text" rows="2" maxlength="200">${esc(S.text)}</textarea></label><button class="k h puls" data-a="bewerten">Auf Kommt gleich bewerten</button>` : ""}${google}</section>`;
+}
+
+function betrieb() {
+  const M = { neu: ["Anfrage", "u"], geplant: ["Geplant", ""], unterwegs: ["Unterwegs", "u"], angekommen: ["Vor Ort", "g"], erledigt: ["Erledigt", "g"] }[S.st];
+  if (S.seite === "auftrag" && M) return `
+    <div class="zeile"><span class="zeile links">${zurueck}<h1>${T().n}</h1></span><span class="marke ${M[1]}">${M[0]}</span></div>
+    ${S.antwort ? `<section class="karte ring"><p class="kl orange">Rückmeldung vom Kunden</p><p class="fett">${S.antwort}</p></section>` : ""}
+    <section class="karte"><p><span class="leise klein">Adresse</span><br>${T().a}</p><p><span class="leise klein">Arbeit</span><br>${esc(arbeit(S.nr))}</p>${S.st === "unterwegs" ? `<p><span class="leise klein">Ankunft</span><br><b>ca. ${hhmm(S.eta)} Uhr</b></p>` : ""}</section>
+    ${steuerung()}`;
+  const liste = TERMINE.map((x, n) => n).filter((n) => n > 0 || S.da);
+  return `<div><h1>Heute</h1><p class="leise klein">Elektro Maier · ${liste.length} Termine</p></div>
+    ${S.info ? `<p class="karte ring" role="status">${S.info}</p>` : ""}
+    ${liste.map((n) => {
+      const aktiv = n === S.nr && M, m = aktiv ? M : S.fertig.includes(n) ? ["Erledigt", "g"] : ["Geplant", ""];
+      return `<button class="karte ${aktiv && S.st === "neu" ? "ring" : ""} ${aktiv && S.st !== "erledigt" ? "puls" : ""}" data-a="auftrag:${n}"><span class="zeile"><span class="gross">${TERMINE[n].n}</span><span class="marke ${m[1]}">${m[0]}</span></span><span class="klein leise">${TERMINE[n].a.split(",")[0]}, Büchenbach · ${TERMINE[n].z}</span><span class="klein">${esc(arbeit(n))}</span>${aktiv && S.antwort ? `<span class="klein orange fett">${S.antwort}</span>` : ""}</button>`;
+    }).join("")}`;
+}
+
+function steuerung() {
+  if (S.st === "neu") return `<button class="k h riese puls" data-a="annehmen">Annehmen, heute ${T().z}</button>`;
+  if (S.zeitwahl) return `<section class="karte"><p class="fett">${S.zeitwahl === "los" ? "Wie lange fahren Sie ungefähr?" : "Neue Ankunft in …"}</p>
+    <div class="drei">${[10, 20, 30, 45, 60].map((m) => `<button class="k" data-a="min:${m}">${m} Min</button>`).join("")}<button class="k leise" data-a="abbruch">Abbruch</button></div>
+    <form class="zeile" id="eigene"><input class="feld" id="minuten" inputmode="numeric" maxlength="3" placeholder="Eigene Zeit, z. B. 37" aria-label="Eigene Zeit in Minuten"><button class="k h" style="width:auto">OK</button></form>
+    <p class="klein" id="fehler" role="alert" style="color:#b91c1c" hidden>Bitte 1 bis 240 Minuten eingeben.</p>
+    <p class="klein leise">Der Kunde bekommt sofort eine SMS mit Ankunftszeit.</p></section>`;
+  if (S.st === "geplant") return `<button class="k h riese puls" data-a="zeit:los">${i("wagen")}Losgefahren</button>`;
+  if (S.st === "unterwegs") return `<button class="k gr riese" data-a="angekommen">${i("haken")}Angekommen</button><button class="k" data-a="zeit:spaet">${i("uhr")}Verspätung melden</button>`;
+  if (S.st === "angekommen") return `<button class="k d riese puls" data-a="erledigt">Auftrag erledigt</button>`;
+  return S.bewertet ? `<section class="karte"><p class="kl">Neue Bewertung</p>${sterne(S.sterne)}${S.text ? `<p>${esc(S.text)}</p>` : ""}</section>` : `<section class="karte"><p>Erledigt. Der Kunde kann jetzt bewerten.</p></section>`;
+}
+
+// Was als Nächstes zu tun ist: [Text, Rolle zum Wechseln oder "neustart"]
+function hinweis() {
+  const k = S.rolle === "k";
+  if (S.st === "keine") return k ? [S.seite === "betrieb" ? "Anfrage abschicken." : "Elektro Maier antippen."] : ["Termin öffnen oder beim Kunden starten.", "k"];
+  if (S.st === "neu") return k ? ["Die Anfrage ist beim Betrieb.", "b"] : [S.seite === "auftrag" ? "Anfrage annehmen." : "Die neue Anfrage öffnen."];
+  if (S.st === "geplant") return k ? ["Der Termin steht. Jetzt fährt der Handwerker los.", "b"] : [S.seite !== "auftrag" ? T().n + " öffnen." : S.zeitwahl ? "Fahrzeit wählen oder eintippen." : "„Losgefahren“ antippen."];
+  if (S.st === "unterwegs") return k ? (S.sms ? ["SMS antippen."] : S.p >= 1 ? ["Der Handwerker steht vor der Tür.", "b"] : ["Der Transporter fährt. Rückmeldung geben?", "b"]) : [S.neuK ? "Die SMS ist beim Kunden." : "Vor Ort? „Angekommen“ antippen.", "k"];
+  if (S.st === "angekommen") return k ? ["Die Karte ist weg, der Standort wird nicht mehr gezeigt.", "b"] : ["Arbeit fertig? „Auftrag erledigt“ antippen."];
+  if (!S.bewertet) return k ? [S.sterne ? "Bewertung abschicken." : "Sterne vergeben."] : ["Der Kunde kann jetzt bewerten.", "k"];
+  return k ? ["Der Betrieb sieht die Bewertung sofort.", "b"] : [S.fertig.length + 1 < TERMINE.length ? "Fertig. Nächster Termin oder von vorne." : "Alle Termine sind erledigt.", "neustart"];
+}
+
+const $ = (id) => document.getElementById(id);
+function leiste() {
+  const [t, z] = hinweis();
+  $("leiste").innerHTML = `<div><p aria-live="polite">${t}</p>${z ? `<button data-a="${z === "neustart" ? "neustart" : "rolle:" + z}">${{ k: "Zum Kunden", b: "Zum Betrieb", neustart: "Von vorne" }[z]}</button>` : ""}</div>`;
+}
+function zeigen(hoch = true) {
+  const laeuft = !!S.rolle;
+  $("kopf").hidden = $("leiste").hidden = !laeuft;
+  if (laeuft) {
+    const r = (id, icon, text, neu) => `<button data-a="rolle:${id}" aria-pressed="${S.rolle === id}">${i(icon)}${text}${neu && S.rolle !== id ? '<span class="neu-punkt" role="img" aria-label="Neuigkeit"></span>' : ""}</button>`;
+    $("kopf").innerHTML = `<div><div class="wahl">${r("k", "haus", "Kunde", S.neuK)}${r("b", "werkzeug", "Betrieb", S.neuB)}</div><button class="vorne" data-a="neustart">${i("neu")}Von vorne</button></div>`;
+    leiste();
+  }
+  $("inhalt").innerHTML = !laeuft ? start() : S.rolle === "k" ? kunde() : betrieb();
+  bewegen();
+  if (hoch) scrollTo(0, 0);
+}
+
+const LAENGEN = ROUTE.slice(1).map((p, x) => Math.hypot(p[0] - ROUTE[x][0], p[1] - ROUTE[x][1]));
+const SUMME = LAENGEN.reduce((a, b) => a + b, 0);
+function bewegen() {
+  const w = $("wagen");
+  if (!w) return;
+  let weg = SUMME * S.p, x = 0;
+  while (x < LAENGEN.length - 1 && weg > LAENGEN[x]) weg -= LAENGEN[x++];
+  const a = ROUTE[x], b = ROUTE[x + 1], f = Math.min(1, weg / LAENGEN[x]);
+  const ort = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  w.setAttribute("transform", `translate(${ort[0]} ${ort[1]})`);
+  $("gefahren").setAttribute("points", [...ROUTE.slice(0, x + 1), ort].map((p) => p.join()).join(" "));
+  const t = restText();
+  if ($("rest") && $("rest").textContent !== t) $("rest").textContent = t;
+}
+setInterval(() => {
+  if (S.st !== "unterwegs") return;
+  const jetzt = Date.now(), dt = Math.min(500, jetzt - S.letzte);
+  S.letzte = jetzt;
+  // Erst losfahren, wenn der Kunde die SMS geöffnet hat: so verpasst beim Vorführen niemand die Fahrt
+  if (S.sms || S.p >= 1) return;
+  S.p = Math.min(1, S.p + dt / FAHRT_MS);
+  bewegen();
+  if (S.p >= 1) leiste();
+}, 50);
+
+function fahrzeit(m) {
+  const los = S.zeitwahl === "los";
+  S.eta = Date.now() + m * 60000;
+  S.gesamt = los ? m : m / Math.max(0.05, 1 - S.p);
+  if (!los && S.p >= 0.95) { S.p = 0.8; S.gesamt = m / 0.2; }
+  if (los) { S.st = "unterwegs"; S.p = 0; }
+  S.letzte = Date.now();
+  S.sms = los ? `Hallo ${T().n}, Thomas Maier von Elektro Maier ist losgefahren. Ankunft ca. ${hhmm(S.eta)} Uhr.` : `Kleine Verspätung: Thomas Maier von Elektro Maier kommt jetzt ca. ${hhmm(S.eta)} Uhr. Entschuldigung!`;
+  S.zeitwahl = null; S.neuK = true;
+  zeigen();
+}
+
+const A = {
+  los(w) { S = leer(); S.rolle = w; if (w === "b") { S.st = "geplant"; S.da = true; } },
+  neustart() { S = leer(); },
+  rolle(r) { S.rolle = r; S[r === "k" ? "neuK" : "neuB"] = false; S.zeitwahl = null; S.info = ""; if (S.st === "keine") S.seite = "liste"; },
+  zurueck() { S.seite = "liste"; S.zeitwahl = null; },
+  gewerk(g) { S.gewerk = g; S.info = ""; },
+  betrieb(n) { if (n === "0") { S.seite = "betrieb"; S.info = ""; } else { S.info = "In der Demo ist nur Elektro Maier ausgearbeitet."; S.gewerk = "Alle"; return false; } },
+  anfragen() { S.wunsch = $("wunsch").value.trim() || S.wunsch; S.st = "neu"; S.da = true; S.nr = 0; S.seite = "liste"; S.neuB = true; },
+  auftrag(w) {
+    const n = +w;
+    S.info = "";
+    if (n === S.nr && S.st !== "keine") { S.seite = "auftrag"; return; }
+    if (S.fertig.includes(n)) { S.info = "Dieser Termin ist erledigt. Mit „Von vorne“ beginnen alle Termine neu."; return; }
+    if (["neu", "unterwegs", "angekommen"].includes(S.st)) { S.info = `Erst ${T().n} abschließen.`; return; }
+    const fertig = S.st === "erledigt" ? [...S.fertig, S.nr] : S.fertig;
+    Object.assign(S, fahrtLeer(), { fertig, nr: n, st: "geplant", seite: "auftrag" });
+  },
+  annehmen() { S.st = "geplant"; S.neuK = true; },
+  zeit(z) { S.zeitwahl = z; return false; },
+  abbruch() { S.zeitwahl = null; return false; },
+  sms() { S.sms = null; S.letzte = Date.now(); },
+  antwort(t) { S.antwort = t; S.neuB = true; return false; },
+  angekommen() { S.st = "angekommen"; S.sms = null; S.neuK = true; },
+  erledigt() { S.st = "erledigt"; S.neuK = true; },
+  stern(n) { if ($("text")) S.text = $("text").value; S.sterne = +n; return false; },
+  bewerten() { S.text = $("text").value.trim(); S.bewertet = true; S.neuB = true; return false; },
+  google() { if ($("text")) S.text = $("text").value; S.google = true; return false; }
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]");
+  if (!b) return;
+  const [a, w] = b.dataset.a.split(/:(.*)/s);
+  if (a === "min") return fahrzeit(+w);
+  zeigen(A[a](w) !== false);
+});
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const t = $("minuten").value.trim();
+  if (/^\d{1,3}$/.test(t) && +t >= 1 && +t <= 240) { $("minuten").blur(); fahrzeit(+t); } else $("fehler").hidden = false;
+});
+
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => S);
+const los = (d) => { if (d && d.st) S = { ...leer(), ...d }; zeigen(); };
+if (hot && hot.ready) hot.ready(los); else los(hot && hot.data);
+</script>

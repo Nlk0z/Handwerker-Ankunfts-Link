@@ -5,6 +5,11 @@ const BASE = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, ""
 
 const pruefungen = [
   { pfad: "/login", status: 200, enthaelt: "Anmelden" },
+  { pfad: "/", status: 200, enthaelt: "Ich bin Kunde" },
+  { pfad: "/kunde", status: 200, enthaelt: "Handwerker in der Nähe" },
+  { pfad: "/kunde/gibtesnicht", status: 404 },
+  { pfad: "/kunde/anfrage/gibtesnicht", status: 404 },
+  { pfad: "/api/t/gibtesnicht123/bewertung", methode: "POST", body: { sterne: 5 }, status: 404 },
   { pfad: "/registrieren", status: 200 },
   { pfad: "/iphone", status: 200, enthaelt: "iPhone-Vorschau" },
   { pfad: "/manifest.webmanifest", status: 200 },

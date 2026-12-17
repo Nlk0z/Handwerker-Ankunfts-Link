@@ -53,12 +53,12 @@ export default async function AuftragSeite({ params }: { params: Promise<{ id: s
         <section className="space-y-2">
           <h2 className="px-1 text-sm font-semibold uppercase tracking-wide text-stone-500">Rückmeldung vom Kunden</h2>
           {antworten.map((x) => (
-            <div key={x.id} className={`karte flex items-start gap-3 text-[15px] ${x.typ === "anrufen" ? "ring-2 ring-marke" : ""}`}>
-              <Icon name={ANTWORT[x.typ][0]} className={`mt-0.5 h-5 w-5 ${x.typ === "anrufen" ? "text-marke" : "text-stone-500"}`} />
+            <div key={x.id} className={`karte flex items-start gap-3 text-[15px] rein ${x.typ === "anrufen" ? "ring-2 ring-tinte/70" : ""}`}>
+              <Icon name={ANTWORT[x.typ][0]} className={`mt-0.5 h-5 w-5 ${x.typ === "anrufen" ? "text-tinte" : "text-stone-500"}`} />
               <div className="min-w-0 flex-1">
                 <p className="break-words font-medium">{x.typ === "hinweis" ? x.text : ANTWORT[x.typ][1]}</p>
                 <p className="text-xs text-stone-500">
-                  {uhrzeit(x.erstellt_am)} Uhr{!x.gelesen_am && <span className="ml-2 font-semibold text-marke">Neu</span>}
+                  {uhrzeit(x.erstellt_am)} Uhr{!x.gelesen_am && <span className="ml-2 rounded-full bg-tinte px-1.5 py-px text-[11px] font-semibold text-seite">Neu</span>}
                 </p>
                 {x.id === neuesterAnruf && anrufSms && (
                   <p className="mt-1 text-xs text-stone-500">
@@ -67,12 +67,12 @@ export default async function AuftragSeite({ params }: { params: Promise<{ id: s
                 )}
                 {x.id === neuesterAnruf && handyFehlt && (
                   <p className="mt-1 text-xs text-stone-500">
-                    Keine SMS an Sie – <Link href="/app/einstellungen" className="text-marke underline">Handynummer hinterlegen</Link>
+                    Keine SMS an Sie – <Link href="/app/einstellungen" className="link">Handynummer hinterlegen</Link>
                   </p>
                 )}
               </div>
               {x.typ === "anrufen" && (
-                <a href={`tel:${a.kunde_telefon}`} className="shrink-0 rounded-xl bg-marke px-3 py-2 text-sm font-semibold text-white active:bg-marke-dunkel">Anrufen</a>
+                <a href={`tel:${a.kunde_telefon}`} className="knopf-haupt min-h-10 w-auto shrink-0 px-3 text-sm">Anrufen</a>
               )}
             </div>
           ))}
@@ -83,11 +83,11 @@ export default async function AuftragSeite({ params }: { params: Promise<{ id: s
         <Zeile label="Termin">{datumKurz(a.termin_datum)}, {zeitfenster(a.fenster_von, a.fenster_bis)}</Zeile>
         {a.adresse && (
           <Zeile label="Adresse">
-            <a className="text-marke underline" href={`https://maps.apple.com/?daddr=${encodeURIComponent(a.adresse)}`}>{a.adresse}</a>
+            <a className="link" href={`https://maps.apple.com/?daddr=${encodeURIComponent(a.adresse)}`}>{a.adresse}</a>
           </Zeile>
         )}
         <Zeile label="Handy">
-          <a className="text-marke underline" href={`tel:${a.kunde_telefon}`}>{telefonAnzeige(a.kunde_telefon)}</a>
+          <a className="link" href={`tel:${a.kunde_telefon}`}>{telefonAnzeige(a.kunde_telefon)}</a>
         </Zeile>
         {a.mitarbeiter_name && <Zeile label="Monteur">{a.mitarbeiter_name}</Zeile>}
         {a.status === "unterwegs" && a.eta && <Zeile label="Ankunft">ca. {uhrzeit(a.eta)} Uhr</Zeile>}
