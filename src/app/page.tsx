@@ -23,8 +23,8 @@ export default async function Start() {
 
 function Auswahl({ href, icon, titel, text }: { href: string; icon: "haus" | "werkzeug"; titel: string; text: string }) {
   return (
-    <Link href={href} className="karte flex items-center gap-4 p-5 active:bg-stone-50">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-marke"><Icon name={icon} className="h-6 w-6" /></span>
+    <Link href={href} className="karte flex items-center gap-4 transition-transform active:scale-[0.99]">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rund-innen bg-stone-100 text-tinte"><Icon name={icon} className="h-6 w-6" /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-lg font-semibold">{titel}</span>
         <span className="block text-sm text-stone-600">{text}</span>

@@ -59,7 +59,7 @@ export function Bewertung({ token, daten, onNeu }: { token: string; daten: Kunde
               <button className="knopf-haupt" disabled={sendet}>Auf Kommt gleich bewerten</button>
             </>
           )}
-          {fehler && <p className="text-sm font-medium text-red-600">{fehler}</p>}
+          {fehler && <p className="fehler-text">{fehler}</p>}
         </form>
       )}
 

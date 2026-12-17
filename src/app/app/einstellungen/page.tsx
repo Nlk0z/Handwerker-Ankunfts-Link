@@ -52,11 +52,11 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
         <h1 className="text-xl font-bold">Einstellungen</h1>
       </div>
       {ok && MELDUNG[ok] && (
-        <p className="flex items-center gap-2 rounded-xl bg-green-50 p-3 text-sm font-medium text-green-800 ring-1 ring-green-200">
+        <p className="rein flex items-center gap-2 rounded-xl bg-green-50 p-3 text-sm font-medium text-green-800 ring-1 ring-green-200">
           <Icon name="haken-kreis" />{MELDUNG[ok]}
         </p>
       )}
-      {fehler && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700 ring-1 ring-red-200">{FEHLER[fehler]}</p>}
+      {fehler && <p role="alert" className="schuetteln rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700 ring-1 ring-red-200">{FEHLER[fehler]}</p>}
 
       <form action={meinHandySpeichern} className="karte space-y-3">
         <h2 className="font-semibold">Mein Handy</h2>
@@ -91,12 +91,12 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
             <input className="eingabe" id="website" name="website" inputMode="url" autoCapitalize="none" placeholder="www.ihr-betrieb.de" defaultValue={b?.website?.replace(/^https:\/\//, "") ?? ""} />
             <p className="mt-1 text-xs text-stone-500">Der Kunde sieht sie als Link auf seiner Ankunftsseite.</p>
           </div>
-          <label className="flex items-center justify-between gap-4 rounded-xl bg-stone-50 p-3">
+          <label className="flex items-center justify-between gap-4 rund-innen bg-stone-50 p-3">
             <span>
               <span className="block font-medium">Live-Karte für Kunden</span>
               <span className="block text-sm text-stone-500">Kunde sieht den Standort, solange Sie unterwegs sind</span>
             </span>
-            <input type="checkbox" name="karte_aktiv" defaultChecked={b?.karte_aktiv} className="h-6 w-6 accent-marke" />
+            <input type="checkbox" name="karte_aktiv" defaultChecked={b?.karte_aktiv} className="h-6 w-6 accent-tinte" />
           </label>
           {chef && <button className="knopf-haupt" type="submit">Speichern</button>}
         </fieldset>
@@ -106,12 +106,12 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
       {chef && (
         <form action={profilSpeichern} className="karte space-y-4">
           <h2 className="font-semibold">Kundensuche und Bewertungen</h2>
-          <label className="flex items-center justify-between gap-4 rounded-xl bg-stone-50 p-3">
+          <label className="flex items-center justify-between gap-4 rund-innen bg-stone-50 p-3">
             <span>
               <span className="block font-medium">In der Kundensuche zeigen</span>
               <span className="block text-sm text-stone-500">Neue Kunden finden Sie und können Termine anfragen</span>
             </span>
-            <input type="checkbox" name="oeffentlich" defaultChecked={b?.oeffentlich} className="h-6 w-6 accent-marke" />
+            <input type="checkbox" name="oeffentlich" defaultChecked={b?.oeffentlich} className="h-6 w-6 accent-tinte" />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -143,8 +143,8 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
       )}
 
       {anfrage && (
-        <section className="karte space-y-3 ring-2 ring-marke/30">
-          <h2 className="flex items-center gap-2 font-semibold"><Icon name="globus" className="h-5 w-5 text-marke" />Noch keine Website?</h2>
+        <section className="karte space-y-3 ring-rand-stark">
+          <h2 className="flex items-center gap-2 font-semibold"><Icon name="globus" className="h-5 w-5 text-stone-500" />Noch keine Website?</h2>
           <p className="text-sm text-stone-600">
             Wir bauen Ihrem Betrieb eine einfache, moderne Website – damit Kunden Sie finden und direkt anfragen können.
           </p>
@@ -154,7 +154,7 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
 
       <section className="karte space-y-3">
         <h2 className="font-semibold">Team</h2>
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-rand">
           {team.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
@@ -167,8 +167,8 @@ export default async function Einstellungen({ searchParams }: { searchParams: Pr
           ))}
         </ul>
         {chef && (
-          <details className="rounded-xl bg-stone-50 p-3">
-            <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium text-marke [&::-webkit-details-marker]:hidden"><Icon name="plus" />Mitarbeiter hinzufügen</summary>
+          <details className="rund-innen bg-stone-50 p-3">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 link [&::-webkit-details-marker]:hidden"><Icon name="plus" />Mitarbeiter hinzufügen</summary>
             <form action={mitarbeiterAnlegen} className="mt-3 space-y-3">
               <input className="eingabe" name="name" placeholder="Name" required />
               <input className="eingabe" name="email" type="email" placeholder="E-Mail" required />

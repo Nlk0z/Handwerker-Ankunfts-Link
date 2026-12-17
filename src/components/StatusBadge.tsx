@@ -2,7 +2,7 @@ import type { Status } from "@/lib/auftraege";
 
 const STIL: Record<Status, [string, string]> = {
   geplant: ["Geplant", "bg-stone-100 text-stone-700"],
-  unterwegs: ["Unterwegs", "bg-orange-100 text-orange-800"],
+  unterwegs: ["Unterwegs", "bg-sky-100 text-sky-800"],
   angekommen: ["Vor Ort", "bg-green-100 text-green-800"],
   erledigt: ["Erledigt", "bg-stone-200 text-stone-500"],
   storniert: ["Storniert", "bg-red-50 text-red-700"],

@@ -12,6 +12,37 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./db/schema.sql"],
   },
+  // Sicherheits-Header für alle Seiten
+  async headers() {
+    const dev = process.env.NODE_ENV !== "production";
+    const csp = [
+      "default-src 'self'",
+      // Next.js braucht Inline-Skripte zum Starten der Seite; eval nur beim Entwickeln (Hot Reload)
+      `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+      `connect-src 'self'${dev ? " ws: wss:" : ""}`,
+      "font-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'self'",
+    ].join("; ");
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: csp },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // Kunden-Links enthalten den geheimen Token: nie als Referer an fremde Seiten weitergeben
+          { key: "Referrer-Policy", value: "same-origin" },
+          { key: "Permissions-Policy", value: "geolocation=(self), camera=(), microphone=(), payment=()" },
+          ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
+        ],
+      },
+    ];
+  },
   // iPhone-Vorschau für den PC: http://localhost:3000/iphone
   async rewrites() {
     return [{ source: "/iphone", destination: "/iphone.html" }];

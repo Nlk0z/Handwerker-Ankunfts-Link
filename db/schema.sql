@@ -120,3 +120,31 @@ CREATE TABLE IF NOT EXISTS anfrage (
   erstellt_am    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS anfrage_betrieb ON anfrage (betrieb_id, status);
+
+-- Zähler für Rate-Limits (Login, Registrierung, Kunden-Formulare), siehe src/lib/schutz.ts
+CREATE TABLE IF NOT EXISTS zugriff_limit (
+  schluessel  text NOT NULL,
+  zeit        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS zugriff_limit_schluessel ON zugriff_limit (schluessel, zeit);
+
+-- Sicherheit (Supabase): Row Level Security überall an. Die App selbst verbindet sich als
+-- Datenbank-Besitzer über DATABASE_URL und ist davon nicht betroffen. Ohne Policies bekommen
+-- die öffentlichen Supabase-Rollen (anon/authenticated, z. B. über die REST-API mit dem
+-- anon-Key) aber gar nichts zu sehen. Geplante Policies für später: db/supabase-rls.sql
+ALTER TABLE betrieb          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mitarbeiter      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE auftrag          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE benachrichtigung ENABLE ROW LEVEL SECURITY;
+ALTER TABLE kunden_antwort   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bewertung        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE anfrage          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE zugriff_limit    ENABLE ROW LEVEL SECURITY;
+
+-- Zusätzlich: den Supabase-API-Rollen die Rechte ganz entziehen (gibt es nur auf Supabase)
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON betrieb, mitarbeiter, auftrag, benachrichtigung, kunden_antwort, bewertung, anfrage, zugriff_limit FROM anon, authenticated';
+  END IF;
+END $$;

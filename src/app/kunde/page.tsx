@@ -21,7 +21,7 @@ export default async function Suche({ searchParams }: { searchParams: Promise<{ 
       <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]" aria-label="Gewerk">
         {[undefined, ...GEWERKE].map((g) => (
           <Link key={g ?? "alle"} href={link(g)} aria-current={g === gewerk ? "true" : undefined}
-            className={`shrink-0 rounded-full px-3.5 py-2 text-sm font-medium ${g === gewerk ? "bg-marke text-white" : "bg-white ring-1 ring-stone-300"}`}>
+            className={`shrink-0 rounded-full px-3.5 py-2 text-sm font-medium ${g === gewerk ? "bg-tinte text-seite" : "bg-flaeche ring-1 ring-rand-stark"}`}>
             {g ?? "Alle"}
           </Link>
         ))}

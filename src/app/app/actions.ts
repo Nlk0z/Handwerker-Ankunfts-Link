@@ -16,19 +16,34 @@ import {
   statusSetzen,
   verspaetung,
 } from "@/lib/auftraege";
+import { istDatum, istEmail, istUuid, sauber, uhrzeitOderNull } from "@/lib/schutz";
 
-const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+/**
+ * Server-Aktionen sind von außen direkt aufrufbar – jedes Argument kann manipuliert sein.
+ * Deshalb hier alles nochmal prüfen (Länge, Format, eigener Betrieb), egal was das Formular erlaubt.
+ */
+const text = (fd: FormData, k: string, max = 200) => sauber(String(fd.get(k) ?? ""), max);
+
+/** Fahrzeit/Verspätung: ganze Minuten 1–240, sonst null */
+function minutenPruefen(m: unknown) {
+  const z = Number(m);
+  return Number.isFinite(z) ? Math.max(1, Math.min(240, Math.round(z))) : null;
+}
+
+const STATUS_ERLAUBT = ["angekommen", "erledigt", "storniert"] as const;
 
 export async function auftragAnlegen(fd: FormData) {
   const n = await nutzerOderLogin();
-  const telefon = normalisiereTelefon(text(fd, "telefon"));
-  const datum = text(fd, "datum");
-  if (!text(fd, "name") || !telefon || !/^\d{4}-\d{2}-\d{2}$/.test(datum)) {
+  const telefon = normalisiereTelefon(text(fd, "telefon", 30));
+  const datum = text(fd, "datum", 10);
+  const von = text(fd, "von", 8) ? uhrzeitOderNull(text(fd, "von", 8)) : null;
+  const bis = text(fd, "bis", 8) ? uhrzeitOderNull(text(fd, "bis", 8)) : null;
+  if (!text(fd, "name") || !telefon || !istDatum(datum) || (text(fd, "von") && !von) || (text(fd, "bis") && !bis)) {
     redirect(`/app/neu?fehler=${telefon ? "felder" : "telefon"}`);
   }
   // Mitarbeiter muss zum eigenen Betrieb gehören
-  let mitarbeiterId = text(fd, "mitarbeiter") || n.id;
-  const passt = await eins(`SELECT 1 FROM mitarbeiter WHERE id = $1 AND betrieb_id = $2`, [mitarbeiterId, n.betrieb_id]);
+  let mitarbeiterId = text(fd, "mitarbeiter", 40);
+  const passt = istUuid(mitarbeiterId) && (await eins(`SELECT 1 FROM mitarbeiter WHERE id = $1 AND betrieb_id = $2`, [mitarbeiterId, n.betrieb_id]));
   if (!passt) mitarbeiterId = n.id;
 
   const a = await eins<{ id: string }>(
@@ -38,13 +53,13 @@ export async function auftragAnlegen(fd: FormData) {
     [
       n.betrieb_id,
       mitarbeiterId,
-      text(fd, "name"),
+      text(fd, "name", 100),
       telefon,
       text(fd, "adresse") || null,
       datum,
-      text(fd, "von") || null,
-      text(fd, "bis") || null,
-      text(fd, "notiz") || null,
+      von,
+      bis,
+      text(fd, "notiz", 1000) || null,
       neuerToken(),
       gueltigBis(datum),
     ],
@@ -56,18 +71,20 @@ export async function auftragAnlegen(fd: FormData) {
 export async function anfrageAnnehmen(id: string, fd: FormData) {
   const n = await nutzerOderLogin();
   const a = await anfrageLaden(n.betrieb_id, id);
-  const datum = text(fd, "datum");
-  if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(datum) || Number.isNaN(Date.parse(datum))) redirect("/app");
+  const datum = text(fd, "datum", 10);
+  const von = uhrzeitOderNull(text(fd, "von", 8));
+  const bis = uhrzeitOderNull(text(fd, "bis", 8));
+  if (!a || !istDatum(datum)) redirect("/app");
   // Erst den Status setzen: so entsteht auch bei doppeltem Tippen nur ein Auftrag
   const frei = await eins(`UPDATE anfrage SET status = 'angenommen' WHERE id = $1 AND status = 'neu' RETURNING id`, [a.id]);
   if (!frei) redirect("/app");
-  const m = text(fd, "mitarbeiter");
-  const passt = await eins(`SELECT 1 FROM mitarbeiter WHERE id::text = $1 AND betrieb_id = $2`, [m, n.betrieb_id]);
+  const m = text(fd, "mitarbeiter", 40);
+  const passt = istUuid(m) && (await eins(`SELECT 1 FROM mitarbeiter WHERE id = $1 AND betrieb_id = $2`, [m, n.betrieb_id]));
   const neu = await eins<{ id: string }>(
     `INSERT INTO auftrag (betrieb_id, mitarbeiter_id, kunde_name, kunde_telefon, adresse, termin_datum,
                           fenster_von, fenster_bis, notiz, link_token, link_gueltig_bis)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-    [n.betrieb_id, passt ? m : n.id, a.kunde_name, a.kunde_telefon, a.adresse, datum, text(fd, "von") || null, text(fd, "bis") || null, a.beschreibung, neuerToken(), gueltigBis(datum)],
+    [n.betrieb_id, passt ? m : n.id, a.kunde_name, a.kunde_telefon, a.adresse, datum, von, bis, a.beschreibung, neuerToken(), gueltigBis(datum)],
   );
   await query(`UPDATE anfrage SET auftrag_id = $2 WHERE id = $1`, [a.id, neu!.id]);
   redirect(`/app/auftrag/${neu!.id}`);
@@ -97,25 +114,30 @@ export async function profilSpeichern(fd: FormData) {
 }
 
 async function kundenLink(betriebId: string, id: string) {
-  const a = await auftragLaden(betriebId, id);
+  const a = istUuid(id) ? await auftragLaden(betriebId, id) : undefined;
   if (!a) redirect("/app");
   return `${await basisUrl()}/t/${a.link_token}`;
 }
 
 export async function losfahrenAktion(id: string, minuten: number) {
   const n = await nutzerOderLogin();
-  await losfahren(n.betrieb_id, id, Math.max(1, Math.min(240, Math.round(minuten))), await kundenLink(n.betrieb_id, id));
+  const m = minutenPruefen(minuten);
+  if (m === null) return;
+  await losfahren(n.betrieb_id, id, m, await kundenLink(n.betrieb_id, id));
   revalidatePath(`/app/auftrag/${id}`);
 }
 
 export async function verspaetungAktion(id: string, minuten: number) {
   const n = await nutzerOderLogin();
-  await verspaetung(n.betrieb_id, id, Math.max(1, Math.min(240, Math.round(minuten))), await kundenLink(n.betrieb_id, id));
+  const m = minutenPruefen(minuten);
+  if (m === null) return;
+  await verspaetung(n.betrieb_id, id, m, await kundenLink(n.betrieb_id, id));
   revalidatePath(`/app/auftrag/${id}`);
 }
 
 export async function statusAktion(id: string, status: "angekommen" | "erledigt" | "storniert") {
   const n = await nutzerOderLogin();
+  if (!istUuid(id) || !STATUS_ERLAUBT.includes(status)) return;
   await statusSetzen(n.betrieb_id, id, status);
   revalidatePath(`/app/auftrag/${id}`);
   revalidatePath("/app");
@@ -124,10 +146,10 @@ export async function statusAktion(id: string, status: "angekommen" | "erledigt"
 export async function einstellungenSpeichern(fd: FormData) {
   const n = await nutzerOderLogin();
   if (n.rolle !== "inhaber") redirect("/app/einstellungen");
-  const telefon = text(fd, "telefon") ? normalisiereTelefon(text(fd, "telefon")) : null;
+  const telefon = text(fd, "telefon", 30) ? normalisiereTelefon(text(fd, "telefon", 30)) : null;
   const website = text(fd, "website") ? normalisiereWebsite(text(fd, "website")) : null;
   if (text(fd, "website") && !website) redirect("/app/einstellungen?fehler=website");
-  const name = text(fd, "name") || n.betrieb_name;
+  const name = text(fd, "name", 100) || n.betrieb_name;
   // Eigener Absender nur, wenn er vom automatischen abweicht – sonst zieht er bei Namensänderungen mit
   const eigener = text(fd, "sms_absender").replace(/[^A-Za-z0-9]/g, "").slice(0, 11);
   await query(
@@ -148,7 +170,7 @@ export async function einstellungenSpeichern(fd: FormData) {
 /** Eigene Handynummer für Meldungen (z. B. Rückruf-Wunsch eines Kunden). Darf jeder für sich selbst. */
 export async function meinHandySpeichern(fd: FormData) {
   const n = await nutzerOderLogin();
-  const roh = text(fd, "handy");
+  const roh = text(fd, "handy", 30);
   const handy = roh ? normalisiereTelefon(roh) : null;
   if (roh && !handy) redirect("/app/einstellungen?fehler=handy");
   await query(`UPDATE mitarbeiter SET handy = $2 WHERE id = $1`, [n.id, handy]);
@@ -160,13 +182,16 @@ export async function mitarbeiterAnlegen(fd: FormData) {
   if (n.rolle !== "inhaber") redirect("/app/einstellungen");
   const email = text(fd, "email").toLowerCase();
   const passwort = String(fd.get("passwort") ?? "");
-  if (!text(fd, "name") || !email || passwort.length < 8) redirect("/app/einstellungen?fehler=mitarbeiter");
+  // Neue Mitarbeiter sind immer "monteur" – eine Rolle aus dem Formular wird nie übernommen
+  if (!text(fd, "name", 100) || !istEmail(email) || passwort.length < 8 || passwort.length > 200) {
+    redirect("/app/einstellungen?fehler=mitarbeiter");
+  }
   if (await eins(`SELECT 1 FROM mitarbeiter WHERE lower(email) = $1`, [email])) redirect("/app/einstellungen?fehler=email");
-  const handy = text(fd, "handy") ? normalisiereTelefon(text(fd, "handy")) : null;
-  if (text(fd, "handy") && !handy) redirect("/app/einstellungen?fehler=handy");
+  const handy = text(fd, "handy", 30) ? normalisiereTelefon(text(fd, "handy", 30)) : null;
+  if (text(fd, "handy", 30) && !handy) redirect("/app/einstellungen?fehler=handy");
   await query(
     `INSERT INTO mitarbeiter (betrieb_id, name, email, passwort_hash, rolle, handy) VALUES ($1,$2,$3,$4,'monteur',$5)`,
-    [n.betrieb_id, text(fd, "name"), email, await passwortHash(passwort), handy],
+    [n.betrieb_id, text(fd, "name", 100), email, await passwortHash(passwort), handy],
   );
   redirect("/app/einstellungen?ok=mitarbeiter");
 }

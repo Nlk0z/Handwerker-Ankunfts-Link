@@ -1,5 +1,6 @@
 import "server-only";
 import { eins, query } from "./db";
+import { sauber } from "./schutz";
 
 export const BEWERTUNG_MAX = 500;
 
@@ -23,8 +24,8 @@ export async function bewertungSpeichern(
 ) {
   const sterne = Number(b.sterne);
   if (!Number.isInteger(sterne) || sterne < 1 || sterne > 5) return "Bitte 1 bis 5 Sterne auswählen.";
-  const text = String(b.text ?? "").trim();
-  const name = String(b.name ?? "").trim().slice(0, 40);
+  const text = sauber(String(b.text ?? ""), 10_000);
+  const name = sauber(String(b.name ?? ""), 40);
   if (text.length > BEWERTUNG_MAX) return `Höchstens ${BEWERTUNG_MAX} Zeichen.`;
   const neu = await eins(
     `INSERT INTO bewertung (betrieb_id, auftrag_id, sterne, text, name) VALUES ($1,$2,$3,$4,$5)

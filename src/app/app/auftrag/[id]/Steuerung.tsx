@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import type { Status } from "@/lib/auftraege";
 import { losfahrenAktion, statusAktion, verspaetungAktion } from "../../actions";
-import { Icon } from "@/components/Icon";
+import { Icon, IconWechsel } from "@/components/Icon";
+import { useToast } from "@/components/Toast";
 
 const FAHRZEITEN = [10, 20, 30, 45, 60];
 
@@ -11,6 +12,7 @@ export function Steuerung({ id, status, link }: { id: string; status: Status; li
   const [laeuft, starten] = useTransition();
   const [auswahl, setAuswahl] = useState<"los" | "spaeter" | null>(null);
   const [kopiert, setKopiert] = useState(false);
+  const [toast, zeigen] = useToast();
   const standort = useStandortTeilen(id, status === "unterwegs");
 
   const [eigene, setEigene] = useState("");
@@ -19,14 +21,14 @@ export function Steuerung({ id, status, link }: { id: string; status: Status; li
   const zeitwahl = (aktion: (id: string, m: number) => Promise<void>) => (
     <div className="grid grid-cols-3 gap-2">
       {FAHRZEITEN.map((m) => (
-        <button key={m} disabled={laeuft} className="knopf-zweit" onClick={() => starten(async () => { await aktion(id, m); setAuswahl(null); })}>
+        <button key={m} disabled={laeuft} className="knopf-zweit" onClick={() => starten(async () => { await aktion(id, m); setAuswahl(null); zeigen("SMS an den Kunden geschickt", "nachricht"); })}>
           {m} Min
         </button>
       ))}
       <button className="knopf-zweit text-stone-500" onClick={() => setAuswahl(null)}>Abbruch</button>
       <form className="col-span-3 flex gap-2" onSubmit={(e) => {
         e.preventDefault();
-        if (eigeneMinuten) starten(async () => { await aktion(id, eigeneMinuten); setAuswahl(null); setEigene(""); });
+        if (eigeneMinuten) starten(async () => { await aktion(id, eigeneMinuten); setAuswahl(null); setEigene(""); zeigen("SMS an den Kunden geschickt", "nachricht"); });
       }}>
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Eigene Zeit in Minuten (1 bis 240)</span>
@@ -35,12 +37,13 @@ export function Steuerung({ id, status, link }: { id: string; status: Status; li
         </label>
         <button className="knopf-haupt w-auto shrink-0" disabled={laeuft || !eigeneMinuten}>OK</button>
       </form>
-      {eigene !== "" && !eigeneMinuten && <p className="col-span-3 text-xs text-red-600">Bitte 1 bis 240 Minuten eingeben.</p>}
+      {eigene !== "" && !eigeneMinuten && <p className="schuetteln col-span-3 text-xs text-red-600">Bitte 1 bis 240 Minuten eingeben.</p>}
     </div>
   );
 
   return (
     <div className="space-y-3">
+      {toast}
       {status === "geplant" && (
         auswahl === "los" ? (
           <div className="karte space-y-3">
@@ -55,7 +58,7 @@ export function Steuerung({ id, status, link }: { id: string; status: Status; li
 
       {status === "unterwegs" && (
         <>
-          <button disabled={laeuft} className="knopf-haupt min-h-16 bg-green-600 text-xl active:bg-green-700" onClick={() => starten(() => statusAktion(id, "angekommen"))}>
+          <button disabled={laeuft} className="knopf-gruen min-h-16 text-xl" onClick={() => starten(() => statusAktion(id, "angekommen"))}>
             <Icon name="haken-kreis" className="h-7 w-7" />Angekommen
           </button>
           {auswahl === "spaeter" ? (
@@ -73,7 +76,7 @@ export function Steuerung({ id, status, link }: { id: string; status: Status; li
       )}
 
       {status === "angekommen" && (
-        <button disabled={laeuft} className="knopf-haupt min-h-16 bg-stone-800 text-xl active:bg-stone-900" onClick={() => starten(() => statusAktion(id, "erledigt"))}>
+        <button disabled={laeuft} className="knopf-dunkel min-h-16 text-xl" onClick={() => starten(() => statusAktion(id, "erledigt"))}>
           Auftrag erledigt
         </button>
       )}
@@ -81,11 +84,11 @@ export function Steuerung({ id, status, link }: { id: string; status: Status; li
       {(status === "geplant" || status === "unterwegs" || status === "angekommen") && (
         <div className="karte space-y-2">
           <p className="text-sm font-semibold text-stone-600">Kunden-Link</p>
-          <p className="break-all rounded-lg bg-stone-100 px-3 py-2 font-mono text-xs">{link}</p>
+          <p className="break-all rund-innen bg-stone-100 px-3 py-2 font-mono text-xs">{link}</p>
           <div className="grid grid-cols-2 gap-2">
             <button className="knopf-zweit text-sm" onClick={async () => {
-              try { await navigator.clipboard.writeText(link); setKopiert(true); setTimeout(() => setKopiert(false), 2000); } catch {}
-            }}>{kopiert ? <><Icon name="haken" className="h-4 w-4" />Kopiert</> : "Kopieren"}</button>
+              try { await navigator.clipboard.writeText(link); setKopiert(true); zeigen("Link kopiert"); setTimeout(() => setKopiert(false), 2000); } catch {}
+            }}><IconWechsel name={kopiert ? "haken" : "kopieren"} className="h-4 w-4" />{kopiert ? "Kopiert" : "Kopieren"}</button>
             <a className="knopf-zweit text-sm" href={link} target="_blank" rel="noreferrer">Ansehen</a>
           </div>
         </div>

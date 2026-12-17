@@ -1,23 +1,155 @@
 @import "tailwindcss";
 
+/*
+ * Design-Regeln (wie lukas-technology.com):
+ * - Orange (#e8590c) NUR auf Haupt-Buttons (.knopf-haupt). Links, Icons, Markierungen sind neutral.
+ * - Rahmen mit Alpha-Farben (--color-rand), damit sie auf jeder Fläche passen.
+ * - Verschachtelte Rundungen: innen = außen − Abstand (siehe .karte / --r).
+ * - Dark Mode: Tiefe über hellere Flächen statt Schatten (Seite < Karte < Feld in der Karte).
+ * - Dezente Mikro-Animationen, alle aus bei prefers-reduced-motion.
+ */
+
 @theme {
-  --color-marke: #e8590c;        /* Orange: Handwerk, gut sichtbar */
-  --color-marke-dunkel: #c2410c;
-  --color-tinte: #1c1917;
+  --color-marke: oklch(0.64 0.19 42);         /* #e8590c */
+  --color-marke-dunkel: oklch(0.56 0.18 40);
+  --color-tinte: oklch(0.22 0.01 60);          /* Text, dunkle Flächen */
+  --color-seite: oklch(0.97 0.003 75);         /* Hintergrund der Seite */
+  --color-flaeche: oklch(1 0 0);               /* Karten, Eingabefelder */
+  --color-rand: oklch(0.22 0.01 60 / 0.1);     /* feine Rahmen */
+  --color-rand-stark: oklch(0.22 0.01 60 / 0.18);
+
+  --radius-karte: 1.5rem;
+  --abstand-karte: 1rem;
+}
+
+/* Dark Mode: Farben umdrehen; Flächen werden nach oben hin HELLER (Tiefe ohne Schatten) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-tinte: oklch(0.95 0.005 75);
+    --color-seite: oklch(0.17 0.006 60);
+    --color-flaeche: oklch(0.225 0.007 60);
+    --color-rand: oklch(1 0 0 / 0.08);
+    --color-rand-stark: oklch(1 0 0 / 0.15);
+
+    /* Grau-Töne: 50–200 sind Flächen IN Karten (noch etwas heller), 400–900 sind Text */
+    --color-stone-50: oklch(0.25 0.007 60);
+    --color-stone-100: oklch(0.275 0.007 60);
+    --color-stone-200: oklch(0.31 0.007 60);
+    --color-stone-300: oklch(0.4 0.007 60);
+    --color-stone-400: oklch(0.56 0.007 60);
+    --color-stone-500: oklch(0.68 0.007 60);
+    --color-stone-600: oklch(0.76 0.006 60);
+    --color-stone-700: oklch(0.84 0.005 60);
+    --color-stone-800: oklch(0.9 0.004 60);
+    --color-stone-900: oklch(0.95 0.003 60);
+
+    /* Hinweis-Farben als zarte, durchscheinende Flächen */
+    --color-amber-50: oklch(0.8 0.12 85 / 0.1);
+    --color-amber-100: oklch(0.8 0.12 85 / 0.14);
+    --color-amber-200: oklch(0.8 0.12 85 / 0.25);
+    --color-amber-900: oklch(0.88 0.1 85);
+    --color-green-50: oklch(0.75 0.15 150 / 0.1);
+    --color-green-100: oklch(0.75 0.15 150 / 0.16);
+    --color-green-200: oklch(0.75 0.15 150 / 0.25);
+    --color-green-600: oklch(0.72 0.16 150);
+    --color-green-700: oklch(0.8 0.14 150);
+    --color-green-800: oklch(0.85 0.12 150);
+    --color-red-50: oklch(0.7 0.18 25 / 0.12);
+    --color-red-200: oklch(0.7 0.18 25 / 0.25);
+    --color-red-600: oklch(0.74 0.16 25);
+    --color-red-700: oklch(0.8 0.14 25);
+    --color-sky-100: oklch(0.75 0.12 235 / 0.16);
+    --color-sky-600: oklch(0.75 0.13 235);
+    --color-sky-700: oklch(0.8 0.12 235);
+    --color-sky-800: oklch(0.85 0.1 235);
+  }
 }
 
 html { -webkit-text-size-adjust: 100%; }
 body {
-  background: #f5f5f4;
+  background: var(--color-seite);
   color: var(--color-tinte);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Rundung außerhalb von Karten; in Karten gilt: innen = außen − Abstand */
+:root { --r: 0.75rem; }
+.karte { --r: calc(var(--radius-karte) - var(--abstand-karte)); }
+
 /* Wiederverwendbare Bausteine */
-@utility karte { @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200; }
-@utility knopf { @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold transition active:scale-[0.98] disabled:opacity-50; }
+@utility karte {
+  border-radius: var(--radius-karte);
+  padding: var(--abstand-karte);
+  @apply bg-flaeche shadow-[0_1px_2px_oklch(0.22_0.01_60/0.04)] ring-1 ring-rand;
+}
+@utility rund-innen { border-radius: var(--r); }
+@utility knopf {
+  border-radius: var(--r);
+  @apply flex min-h-12 w-full items-center justify-center gap-2 px-4 text-base font-semibold transition-[transform,background-color,box-shadow,opacity] duration-150 active:scale-[0.98] disabled:opacity-50;
+}
+/* Haupt-Button: einzige Stelle mit Orange */
 @utility knopf-haupt { @apply knopf bg-marke text-white shadow-sm active:bg-marke-dunkel; }
-@utility knopf-zweit { @apply knopf bg-white text-tinte ring-1 ring-stone-300 active:bg-stone-100; }
-@utility eingabe { @apply block min-h-12 w-full rounded-xl border-0 bg-white px-3 text-base ring-1 ring-stone-300 focus:ring-2 focus:ring-marke focus:outline-none; }
+@utility knopf-zweit { @apply knopf bg-flaeche text-tinte ring-1 ring-rand-stark active:bg-stone-100; }
+/* "Angekommen": eigene, feste Farbe (wird im Dark Mode nicht umgedreht, weißer Text bleibt lesbar) */
+@utility knopf-gruen { @apply knopf text-white shadow-sm; background-color: oklch(0.56 0.15 150); &:active { background-color: oklch(0.5 0.14 150); } }
+@utility knopf-dunkel { @apply knopf bg-tinte text-seite active:opacity-90; }
+@utility eingabe {
+  border-radius: var(--r);
+  @apply block min-h-12 w-full border-0 bg-flaeche px-3 text-base ring-1 ring-rand-stark transition-shadow focus:ring-2 focus:ring-tinte/50 focus:outline-none;
+}
 @utility beschriftung { @apply mb-1 block text-sm font-medium text-stone-600; }
+@utility link { @apply font-semibold text-tinte underline decoration-rand-stark decoration-2 underline-offset-4; }
+@utility fehler-text { @apply text-sm font-medium text-red-600; animation: schuetteln 0.4s ease; }
+
+/* ---- Mikro-Animationen ---- */
+
+/* Icon-Wechsel: neues Icon kommt aus einer leichten Unschärfe */
+@keyframes icon-rein {
+  from { opacity: 0; filter: blur(4px); transform: scale(0.6); }
+}
+.icon-wechsel { display: inline-flex; animation: icon-rein 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* Fehler: kurzes Kopfschütteln */
+@keyframes schuetteln {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+.schuetteln { animation: schuetteln 0.4s ease; }
+
+/* Toast: gleitet von unten rein */
+@keyframes toast-rein {
+  from { opacity: 0; transform: translate(-50%, 12px) scale(0.96); filter: blur(2px); }
+}
+.toast { animation: toast-rein 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* Skeleton beim Laden: ruhiger Schimmer */
+@keyframes schimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.skelett {
+  border-radius: var(--r);
+  background: linear-gradient(90deg, var(--color-stone-100) 30%, var(--color-stone-50) 50%, var(--color-stone-100) 70%);
+  background-size: 200% 100%;
+  animation: schimmer 1.4s ease-in-out infinite;
+}
+
+/* Sanftes Einblenden neuer Inhalte (z. B. Kundenantworten) */
+@keyframes rein {
+  from { opacity: 0; transform: translateY(4px); }
+}
+.rein { animation: rein 0.3s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

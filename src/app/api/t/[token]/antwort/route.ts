@@ -2,12 +2,17 @@ import { NextResponse } from "next/server";
 import { antwortSpeichern } from "@/lib/antworten";
 import { anrufWunschMelden } from "@/lib/auftraege";
 import { gueltigerAuftrag, kundenDaten } from "@/lib/kundensicht";
+import { aufruferIp, zuOft } from "@/lib/schutz";
 
 export const dynamic = "force-dynamic";
 
 /** Kunde schickt eine Rückmeldung von seiner Seite aus (kein Login, der Link-Token reicht). */
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  // Gegen Durchprobieren von Links und Spam: 30 Kunden-Nachrichten pro IP in 10 Minuten
+  if (await zuOft(`kunde:ip:${await aufruferIp()}`, 30, 10)) {
+    return NextResponse.json({ fehler: "Zu viele Anfragen. Bitte kurz warten." }, { status: 429 });
+  }
   const a = await gueltigerAuftrag(token);
   if (!a) return NextResponse.json({ fehler: "Dieser Link ist nicht mehr gültig." }, { status: 404 });
   if (a.status !== "geplant" && a.status !== "unterwegs") {

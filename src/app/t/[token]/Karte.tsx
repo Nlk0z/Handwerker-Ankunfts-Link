@@ -25,7 +25,7 @@ function aufStrecke(punkte: Punkt[], anteil: number): { ort: Punkt; gefahren: Pu
 
 const WAGEN = L.divIcon({
   className: "",
-  html: `<div style="width:38px;height:38px;border-radius:9999px;background:#e8590c;border:3px solid white;box-shadow:0 2px 8px #0006;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>`,
+  html: `<div style="width:38px;height:38px;border-radius:9999px;background:#2563eb;border:3px solid white;box-shadow:0 2px 8px #0006;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>`,
   iconSize: [38, 38],
   iconAnchor: [19, 19],
 });
@@ -87,5 +87,5 @@ export default function Karte({ position, route }: { position?: { lat: number; l
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lat, lng, start, ende]);
 
-  return <div ref={element} className="relative z-0 h-72 overflow-hidden rounded-2xl ring-1 ring-stone-200" />;
+  return <div ref={element} className="relative z-0 h-72 overflow-hidden rounded-[var(--radius-karte)] ring-1 ring-rand" />;
 }

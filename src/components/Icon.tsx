@@ -82,6 +82,19 @@ const PFADE = {
   ),
   "pfeil-links": <polyline points="15 18 9 12 15 6" />,
   "pfeil-rechts": <polyline points="9 18 15 12 9 6" />,
+  kopieren: (
+    <>
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </>
+  ),
+  warnung: (
+    <>
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </>
+  ),
   zahnrad: (
     <>
       <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
@@ -92,19 +105,40 @@ const PFADE = {
 
 export type IconName = keyof typeof PFADE;
 
-export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
+/**
+ * Strichstärke passend zur Schrift: kleine Icons stehen neben fettem, kleinem Text (kräftiger Strich),
+ * große Icons wirken mit dünnerem Strich ruhiger. Ohne Angabe wird sie aus der Größe (h-…) abgeleitet.
+ */
+function strichFuer(className: string) {
+  const h = Number(/(?:^|\s)h-(\d+(?:\.\d+)?)/.exec(className)?.[1] ?? 5);
+  if (h <= 4) return 2.25;
+  if (h <= 6) return 2;
+  if (h <= 8) return 1.75;
+  return 1.5;
+}
+
+export function Icon({ name, className = "h-5 w-5", strich }: { name: IconName; className?: string; strich?: number }) {
   return (
     <svg
       className={`inline-block shrink-0 ${className}`}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth={strich ?? strichFuer(className)}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
       {PFADE[name]}
     </svg>
+  );
+}
+
+/** Icon, das beim Wechsel (z. B. "Kopieren" -> Haken) kurz aus der Unschärfe einblendet. */
+export function IconWechsel(props: { name: IconName; className?: string; strich?: number }) {
+  return (
+    <span key={props.name} className="icon-wechsel">
+      <Icon {...props} />
+    </span>
   );
 }

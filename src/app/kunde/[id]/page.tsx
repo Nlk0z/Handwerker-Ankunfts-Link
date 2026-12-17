@@ -38,13 +38,13 @@ export default async function BetriebSeite({ params, searchParams }: { params: P
         )}
         {b.beschreibung && <p>{b.beschreibung}</p>}
         {b.website && (
-          <a href={b.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm font-medium text-marke"><Icon name="globus" className="h-4 w-4" />{websiteAnzeige(b.website)}</a>
+          <a href={b.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm link"><Icon name="globus" className="h-4 w-4" />{websiteAnzeige(b.website)}</a>
         )}
       </section>
 
       <form id="anfrage" action={anfrageSenden.bind(null, b.id)} className="karte scroll-mt-20 space-y-3">
         <h2 className="font-semibold">Termin anfragen</h2>
-        {fehler && FEHLER[fehler] && <p className="text-sm font-medium text-red-600">{FEHLER[fehler]}</p>}
+        {fehler && FEHLER[fehler] && <p className="fehler-text">{FEHLER[fehler]}</p>}
         <div>
           <label className="beschriftung" htmlFor="beschreibung">Was ist zu tun?</label>
           <textarea className="eingabe min-h-20 py-2" id="beschreibung" name="beschreibung" required maxLength={500} placeholder="z. B. Steckdose in der Küche ohne Strom" />

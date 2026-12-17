@@ -16,7 +16,7 @@ export default async function AnfrageSeite({ params }: { params: Promise<{ token
     <>
       <AutoAktualisieren />
       <section className="karte space-y-2 text-center">
-        <Icon name={a.status === "angenommen" ? "haken-kreis" : "uhr"} className={`mx-auto h-12 w-12 ${a.status === "angenommen" ? "text-green-600" : "text-marke"}`} />
+        <Icon name={a.status === "angenommen" ? "haken-kreis" : "uhr"} className={`mx-auto h-12 w-12 ${a.status === "angenommen" ? "text-green-600" : "text-stone-500"}`} />
         <h1 className="text-xl font-bold">
           {a.status === "neu" ? "Anfrage gesendet" : a.status === "angenommen" ? "Termin bestätigt" : "Leider keine Zeit"}
         </h1>

@@ -12,7 +12,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#e8590c",
+  // Statusleiste in der Farbe der Seite (Orange bleibt den Haupt-Buttons vorbehalten)
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f5f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#131110" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
